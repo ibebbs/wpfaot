@@ -2,6 +2,8 @@
 
 A proof-of-concept fork of [WPF](https://github.com/dotnet/wpf) with changes to support [Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/) deployment, plus a sample calculator app (`wpfaot`) that validates the AOT-compatible build end-to-end.
 
+**Repository**: [github.com/ibebbs/wpfaot](https://github.com/ibebbs/wpfaot) | **WPF fork branch**: [ibebbs/wpf@feature/native-aot](https://github.com/ibebbs/wpf/tree/feature/native-aot)
+
 ## Project overview
 
 WPF was never designed for ahead-of-time compilation. It relies heavily on runtime reflection, dynamic assembly loading, COM interop, and `Reflection.Emit` -- all of which are incompatible with Native AOT. This project systematically addresses each of those blockers in a fork of WPF, resulting in an AOT-published WPF application that starts in **~136 ms** (vs ~650-730 ms with JIT), uses **32% less memory**, and ships as a **single native executable** with no .NET runtime dependency.
@@ -60,6 +62,17 @@ WPF was never designed for ahead-of-time compilation. It relies heavily on runti
 
 - **PerfView** -- for ETW trace analysis (see `wpfaot-plan.md` section 6.2)
 - **Inspect.exe** (from Windows SDK) -- for verifying UI Automation tree
+
+---
+
+## Getting the code
+
+```powershell
+git clone https://github.com/ibebbs/wpfaot.git
+cd wpfaot
+```
+
+This is a mono-repo containing both the WPF fork and the sample app. The WPF fork is also independently available at [ibebbs/wpf@feature/native-aot](https://github.com/ibebbs/wpf/tree/feature/native-aot) (based on `dotnet/wpf` release/10.0).
 
 ---
 
