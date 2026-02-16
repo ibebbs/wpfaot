@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Source generators must target netstandard2.0 (overrides repo-wide net10.0). -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+
+    <!-- Suppress CLS-compliance warnings inherited from the WPF build system.
+         Source generators use Roslyn types that are not CLS-compliant. -->
+    <NoWarn>$(NoWarn);CS3001;CS3016</NoWarn>
+
+    <!-- Do not participate in standard lib\ packaging — generator goes to analyzers\. -->
+    <ExcludeRefAssemblies>true</ExcludeRefAssemblies>
+
+    <!-- This is an analyzer/generator, not a runtime library.
+         Packaging is handled by the CopyToAnalyzersPackagingFolder target below. -->
+    <IsShipping>false</IsShipping>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!--
+    Copy the generator DLL to the transport package's analyzers\dotnet\cs\ folder after build.
+    This runs whether the project is built standalone or as part of the solution.
+  -->
+  <Target Name="CopyToAnalyzersPackagingFolder" AfterTargets="Build"
+          Condition="'$(ArtifactsPackagingDir)' != ''">
+    <PropertyGroup>
+      <_AnalyzersPackagingDir>$(ArtifactsPackagingDir)Microsoft.DotNet.Wpf.GitHub\analyzers\dotnet\cs\</_AnalyzersPackagingDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(_AnalyzersPackagingDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(_AnalyzersPackagingDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

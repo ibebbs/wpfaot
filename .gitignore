@@ -1,0 +1,41 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+artifacts/
+publish/
+
+# .NET SDK and tools (downloaded by WPF build)
+.dotnet/
+.packages/
+.tools/
+
+# Visual Studio
+.vs/
+.vscode/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Cursor IDE
+.specstory/
+.cursorindexingignore
+
+# Build logs and binaries
+*.binlog
+*.log
+*.nupkg
+
+# MSBuild temp files
+*_wpftmp.csproj
+
+# Publish output
+publish-output.txt
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# Diagnostic output
+wpfaot-diagnostics-result.txt
+wpfaot-etw-result.txt

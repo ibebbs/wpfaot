@@ -1,0 +1,15 @@
+AOT publish baseline (Phase 1) – framework WPF, net10.0-windows, win-x64, Release
+Generated: first successful dotnet publish -r win-x64 -c Release
+
+Publish: SUCCESS (exit code 0)
+
+Warnings (summary):
+- IL2104: Trim warnings from assemblies: PresentationFramework, WindowsBase, DirectWriteForwarder, PresentationCore, UIAutomationProvider, System.Xaml, System.Configuration.ConfigurationManager, UIAutomationTypes, System.Private.Windows.Core, System.Printing, ReachFramework
+- IL3053: AOT analysis warnings from: PresentationFramework, PresentationCore, System.Xaml, WindowsBase, System.Formats.Nrbf, System.Private.Windows.Core, ReachFramework
+- IL3000: Assembly.Location in single-file app (ContentFilePart.GetEntryAssemblyLocation, WinRT.DllModule)
+- IL3002: Module.Name with RequiresAssemblyFilesAttribute (TextRangeSerialization.WriteStartXamlElement – 3 occurrences)
+- ILC: Methods that will always throw: SpellCheckerFactoryCoClass (COM), DocumentGridContextMenu.RegisterClassHandler (System.Windows.Forms), AttachmentService (COM)
+
+No Reflection.Emit failure (framework WPF; minimal app does not trigger PartialTrustTolerantRuntime path).
+
+Note: wpfaot temporarily uses framework WPF (ProjectReference to fork commented out) because the fork requires Arcade/VS C++ build. Fork was updated with DynamicMethodRuntime fix (XamlObjectWriter.CreateRuntime: use ClrObjectRuntime only when !RuntimeFeature.IsDynamicCodeSupported).

@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Phase 7: Optimized trimmer roots for WPF Native AOT.
+
+  Background: The BAML reader has 759 known types and 270 known properties that are statically
+  referenced via typeof() and new Type() delegates in WpfGeneratedKnownTypes.cs /
+  WpfGeneratedKnownProperties.cs — ILC preserves these automatically without trimmer roots.
+
+  This file only preserves types that are:
+  1. {x:Static} targets in theme BAML (static properties resolved by reflection at runtime)
+  2. BAML "stream types" not in the KnownTypes table (resolved by Assembly.GetType at runtime)
+  3. BAML internal value converters whose constructors need preservation
+  4. The app's own XAML root types
+
+  Size reduction: ~66 MB → ~55 MB (16% reduction from Phase 6 baseline).
+-->
+<linker>
+  <!-- App XAML root types (BAML resolves via Type.GetType). -->
+  <assembly fullname="wpfaot">
+    <type fullname="wpfaot.MainWindow" preserve="all" />
+    <type fullname="wpfaot.App" preserve="all" />
+    <!-- Phase 10: preserve ViewModel and DelegateCommand for CompiledBinding + ICommand.
+         BAML resolves {x:Type local:CalculatorViewModel} at runtime. -->
+    <type fullname="wpfaot.CalculatorViewModel" preserve="all" />
+    <type fullname="wpfaot.DelegateCommand" preserve="all" />
+  </assembly>
+
+  <!-- PresentationFramework: targeted type preservation.
+       Without preserve="all" on the assembly, ILC only generates native code for types/methods
+       that are statically reachable (saving ~8 MB of compiled code for unused subsystems like
+       printing, XPS, document viewers, ink, annotations). -->
+  <assembly fullname="PresentationFramework">
+    <!-- Types with static properties resolved by {x:Static} in Aero2 theme BAML.
+         Static property getters must be invocable at runtime. -->
+    <type fullname="System.Windows.SystemColors" preserve="all" />
+    <type fullname="System.Windows.SystemParameters" preserve="all" />
+    <type fullname="System.Windows.SystemFonts" preserve="all" />
+    <type fullname="System.Windows.Controls.ToolBar" preserve="all" />
+    <type fullname="System.Windows.Controls.MenuItem" preserve="all" />
+    <type fullname="System.Windows.Controls.Primitives.StatusBar" preserve="all" />
+    <type fullname="System.Windows.Controls.Primitives.ScrollBar" preserve="all" />
+    <type fullname="System.Windows.Controls.Slider" preserve="all" />
+    <type fullname="System.Windows.Controls.GridView" preserve="all" />
+    <type fullname="System.Windows.Controls.DataGrid" preserve="all" />
+    <type fullname="System.Windows.Controls.DataGridColumnHeader" preserve="all" />
+    <type fullname="System.Windows.Controls.DataGridComboBoxColumn" preserve="all" />
+    <type fullname="System.Windows.Controls.CalendarItem" preserve="all" />
+    <type fullname="System.Windows.Data.RelativeSource" preserve="all" />
+
+    <!-- Enum types used via {x:Static EnumType.Value} in theme BAML. -->
+    <type fullname="System.Windows.Visibility" preserve="all" />
+    <type fullname="System.Windows.Controls.DataGridHeadersVisibility" preserve="all" />
+    <type fullname="System.Windows.Controls.SelectiveScrollingOrientation" preserve="all" />
+
+    <!-- Internal types referenced from theme BAML via {x:Static} or PropertyPath. -->
+    <type fullname="MS.Internal.FrameworkAppContextSwitches" preserve="all" />
+
+    <!-- Converters used in theme BAML (not in the known properties table). -->
+    <type fullname="System.Windows.Controls.BooleanToVisibilityConverter" preserve="all" />
+    <type fullname="System.Windows.Controls.BorderGapMaskConverter" preserve="all" />
+    <type fullname="System.Windows.Controls.MenuScrollingVisibilityConverter" preserve="all" />
+    <type fullname="System.Windows.Navigation.JournalEntryUnifiedViewConverter" preserve="all" />
+    <type fullname="System.Windows.Navigation.JournalEntryListConverter" preserve="all" />
+
+    <!-- BAML internal converters for Setter/Trigger/Template BAML processing.
+         Instantiated by ClrObjectRuntime via Activator.CreateInstance; constructors must be preserved. -->
+    <type fullname="System.Windows.Markup.SetterTriggerConditionValueConverter" preserve="all" />
+    <type fullname="System.Windows.Markup.TemplateKeyConverter" preserve="all" />
+    <type fullname="System.Windows.Markup.DependencyPropertyConverter" preserve="all" />
+    <type fullname="System.Windows.Markup.EventSetterHandlerConverter" preserve="all" />
+    <type fullname="System.Windows.Markup.XamlBackgroundReader" preserve="all" />
+    <type fullname="System.Windows.TemplateContentLoader" preserve="all" />
+
+    <!-- BAML "stream types": types NOT in the KnownTypes table (759 entries) that appear as
+         {x:Type} dictionary keys in Aero2 theme BAML. Resolved by Assembly.GetType(name) at
+         runtime; must be preserved or BAML key indexing produces null KeyRecords. -->
+    <type fullname="System.Windows.Controls.Calendar" preserve="all" />
+    <type fullname="System.Windows.Controls.Primitives.CalendarItem" preserve="all" />
+    <type fullname="System.Windows.Controls.Primitives.CalendarDayButton" preserve="all" />
+    <type fullname="System.Windows.Controls.Primitives.CalendarButton" preserve="all" />
+    <type fullname="System.Windows.Controls.Primitives.DataGridCellsPresenter" preserve="all" />
+    <type fullname="System.Windows.Controls.Primitives.DataGridRowHeader" preserve="all" />
+    <type fullname="System.Windows.Controls.DatePicker" preserve="all" />
+    <type fullname="System.Windows.Controls.Primitives.DatePickerTextBox" preserve="all" />
+
+    <!-- Phase 10: CompiledBinding types used from BAML (resolved by Assembly.GetType at runtime). -->
+    <type fullname="System.Windows.Data.CompiledBindingExtension" preserve="all" />
+    <type fullname="System.Windows.Data.CompiledBindingAccessor" preserve="all" />
+    <type fullname="System.Windows.Data.CompiledBindingRegistry" preserve="all" />
+  </assembly>
+
+  <!-- TypeConverters instantiated by Activator.CreateInstance from theme BAML trigger evaluation.
+       TextBox and other controls use BooleanConverter for IsEnabled/IsMouseOver/IsFocused triggers. -->
+  <assembly fullname="System.ComponentModel.TypeConverter">
+    <type fullname="System.ComponentModel.BooleanConverter" preserve="all" />
+  </assembly>
+
+  <!-- PresentationCore: all types are statically reachable through the visual tree and
+       rendering pipeline. No preserve needed; including as root ensures metadata is kept. -->
+  <assembly fullname="PresentationCore" />
+
+  <!-- WindowsBase: DependencyProperty infrastructure, Dispatcher, converters.
+       All types are statically reachable. -->
+  <assembly fullname="WindowsBase" />
+
+  <!-- DirectWriteForwarder: C++/CLI assembly for font system initialization.
+       All types are statically reachable from PresentationCore text pipeline. -->
+  <assembly fullname="DirectWriteForwarder" />
+
+  <!-- System.Xaml: XAML/BAML parsing infrastructure (XamlReader, StaticExtension, etc.).
+       All types are statically reachable. -->
+  <assembly fullname="System.Xaml" />
+
+  <!-- Aero2 theme assembly: loaded by Assembly.Load at runtime for default control styles.
+       Only the active theme needs rooting; other themes (Aero, Classic, Luna, Royale, Fluent)
+       can be added if targeting older Windows or custom theme scenarios. -->
+  <assembly fullname="PresentationFramework.Aero2" />
+</linker>

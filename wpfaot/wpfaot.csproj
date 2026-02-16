@@ -1,0 +1,77 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- WPF fork: set before TargetFramework. Packaging output is lib\net10.0; app and fork target .NET 10. -->
+  <PropertyGroup>
+    <WpfRepoRoot Condition="'$(WpfRepoRoot)'==''">$(MSBuildThisFileDirectory)..\wpf</WpfRepoRoot>
+    <WpfPackagingLibPath>$(WpfRepoRoot)\artifacts\packaging\Release\Microsoft.DotNet.Wpf.GitHub\lib\net10.0</WpfPackagingLibPath>
+    <!-- WpfFrameworkOnly=true: use framework WPF only (no fork); for diagnostic publishes when fork build is unavailable. -->
+    <WpfUsePackagingOutput Condition="'$(WpfFrameworkOnly)'=='true'">false</WpfUsePackagingOutput>
+    <WpfUsePackagingOutput Condition="'$(WpfUsePackagingOutput)'=='' and Exists('$(WpfPackagingLibPath)\PresentationFramework.dll')">true</WpfUsePackagingOutput>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon />
+
+    <!-- AOT: enable Native AOT publish and analyzers to surface AOT/trim warnings -->
+    <_SuppressWpfTrimError>true</_SuppressWpfTrimError>
+    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+
+    <RootNamespace>wpfaot</RootNamespace>
+    <AssemblyName>wpfaot</AssemblyName>
+  </PropertyGroup>
+
+  <!-- Preserve XAML root types for Native AOT (BAML resolves via Type.GetType). -->
+  <ItemGroup>
+    <TrimmerRootDescriptor Include="TrimmerRoots.xml" />
+  </ItemGroup>
+
+  <!-- Phase 10: CompiledBinding source generator (ships alongside the WPF fork).
+       ProjectReference is used for the generator even when WpfUsePackagingOutput==true because
+       it's pure C# (no native toolchain required), and ProjectReference handles transitive
+       dependency resolution that raw <Analyzer Include> does not. -->
+  <ItemGroup Condition="'$(WpfFrameworkOnly)'!='true'">
+    <ProjectReference Include="..\wpf\src\Microsoft.DotNet.Wpf\src\CompiledBinding.Generator\CompiledBinding.Generator.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- Phase 10: XAML files as AdditionalFiles so the source generator can read them. -->
+  <ItemGroup>
+    <AdditionalFiles Include="**\*.xaml" />
+  </ItemGroup>
+
+  <!-- Phase 8: Embedded font resource for testing custom font loader in AOT. -->
+  <ItemGroup>
+    <Resource Include="Fonts\Roboto-Regular.ttf" />
+  </ItemGroup>
+
+  <!-- Phase 9: Feature switches to disable COM subsystems not needed by this app.
+       Setting Trim="true" + Value="false" allows the trimmer to dead-code-eliminate
+       all code guarded by these feature switches, reducing binary size.
+       Features default to enabled (true) in non-trimmed builds. -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.Windows.Features.SpellCheck" Value="false" Trim="true" />
+    <RuntimeHostConfigurationOption Include="System.Windows.Features.Printing" Value="false" Trim="true" />
+    <RuntimeHostConfigurationOption Include="System.Windows.Features.DragDrop" Value="false" Trim="true" />
+    <RuntimeHostConfigurationOption Include="System.Windows.Features.TextServices" Value="false" Trim="true" />
+    <RuntimeHostConfigurationOption Include="System.Windows.Features.Accessibility" Value="false" Trim="true" />
+  </ItemGroup>
+
+  <!-- Use locally built WPF fork. Build WPF first: wpf\build.cmd -configuration Release -platform x64 -pack (requires VS 2022 + wpf.vsconfig).
+       When packaging output exists, reference it so dotnet build works without rebuilding the fork (C++/DirectWriteForwarder needs VS).
+       Set WpfUsePackagingOutput=false to use ProjectReference (requires VS MSBuild to build from wpfaot). -->
+  <ItemGroup Condition="'$(WpfUsePackagingOutput)'=='true'">
+    <Reference Include="$(WpfPackagingLibPath)\*.dll" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WpfUsePackagingOutput)'!='true' and '$(WpfFrameworkOnly)'!='true'">
+    <ProjectReference Include="..\wpf\src\Microsoft.DotNet.Wpf\src\PresentationFramework\PresentationFramework.csproj" />
+  </ItemGroup>
+
+</Project>

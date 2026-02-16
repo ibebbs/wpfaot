@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Phase 11: CS3016 (array attribute args not CLS-compliant) and CA2256 (DynamicInterfaceCastable)
+         are emitted by the [GeneratedComInterface] source generator and can be safely suppressed. -->
+    <NoWarn>$(NoWarn);0618;CS3016;CS3001;CA2256</NoWarn>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);AUTOMATION</DefineConstants>
+    <EnablePInvokeAnalyzer>false</EnablePInvokeAnalyzer>
+    <!-- Phase 11: Disable ref ApiCompat — ref assembly intentionally uses [ComImport] while impl uses [GeneratedComInterface] for AOT -->
+    <RunRefApiCompat>false</RunRefApiCompat>
+    <Platforms>x86;x64;arm64</Platforms>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <EnableDefaultItems>false</EnableDefaultItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\Strings.resx" />
+    <Compile Include="$(WpfCommonDir)src\System\SR.cs">
+        <Link>Common\System\SR.cs</Link>
+    </Compile>
+    <Compile Include="$(WpfSharedDir)RefAssemblyAttrs.cs" />
+    <Compile Include="Forwards.cs" />
+    <Compile Include="MS\Internal\Automation\UiaCoreProviderApi.cs" />
+    <Compile Include="System\Windows\Automation\Provider\AutomationInteropProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\IDockProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\IExpandCollapseProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\IGridItemProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\IGridProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\IInvokeProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\IItemContainerProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\IMultipleViewProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\IRangeValueProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\IRawElementProviderAdviseEvents.cs" />
+    <Compile Include="System\Windows\Automation\Provider\IRawElementProviderFragment.cs" />
+    <Compile Include="System\Windows\Automation\Provider\IRawElementProviderFragmentRoot.cs" />
+    <Compile Include="System\Windows\Automation\Provider\IRawElementProviderHwndOverride.cs" />
+    <Compile Include="System\Windows\Automation\Provider\IScrollItemProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\IScrollProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\ISelectionItemProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\ISelectionProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\ISynchronizedInputProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\ITableItemProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\ITableProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\ITextProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\IToggleProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\ITransformProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\IValueProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\IVirtualizedItemProvider.cs" />
+    <Compile Include="System\Windows\Automation\Provider\IWindowProvider.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(WpfSourceDir)System.Xaml\System.Xaml.csproj" />
+    <ProjectReference Include="$(WpfSourceDir)UIAutomation\UIAutomationTypes\UIAutomationTypes.csproj" />
+    <ProjectReference Include="$(WpfSourceDir)WindowsBase\WindowsBase.csproj" />
+    <ProjectReference Include="$(WpfSourceDir)UIAutomation\UIAutomationProvider\ref\UIAutomationProvider-ref.csproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+    </ProjectReference>
+  </ItemGroup>
+</Project>
