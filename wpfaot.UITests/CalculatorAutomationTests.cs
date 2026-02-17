@@ -1,0 +1,116 @@
+using FlaUI.Core;
+using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Conditions;
+using FlaUI.Core.Definitions;
+using FlaUI.UIA3;
+using System.Diagnostics;
+
+namespace wpfaot.UITests;
+
+/// <summary>
+/// Phase 11 / Stage 6: Verify the AOT-published WPF calculator exposes a working
+/// UI Automation tree. These tests use FlaUI (UIA3) to interact with the app
+/// the same way a screen reader or UI test framework would.
+/// </summary>
+public class CalculatorAutomationTests : IDisposable
+{
+    private const string AppPath = @"c:\Source\wpfaot\wpfaot\bin\Release\net10.0-windows\win-x64\publish\wpfaot.exe";
+    private readonly UIA3Automation _automation;
+    private readonly Application _app;
+    private readonly Window _window;
+
+    public CalculatorAutomationTests()
+    {
+        _automation = new UIA3Automation();
+        _app = Application.Launch(AppPath);
+        _window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(10));
+        // Give WPF time to fully initialize the automation tree
+        Thread.Sleep(2000);
+    }
+
+    public void Dispose()
+    {
+        _app?.Close();
+        _automation?.Dispose();
+    }
+
+    [Fact]
+    public void MainWindow_IsVisible_AndHasCorrectTitle()
+    {
+        Assert.NotNull(_window);
+        Assert.Equal("WPF Calculator", _window.Title);
+    }
+
+    [Fact]
+    public void AutomationTree_ContainsCalculatorButtons()
+    {
+        var allElements = _window.FindAllDescendants();
+        var info = new List<string>();
+        foreach (var e in allElements)
+        {
+            try
+            {
+                info.Add($"{e.ControlType}: '{e.Name}'");
+            }
+            catch (Exception ex)
+            {
+                try { info.Add($"[{ex.GetType().Name}:{ex.Message.Substring(0,Math.Min(80,ex.Message.Length))}]: '{e.Name}'"); }
+                catch (Exception ex2) { info.Add($"[{ex2.GetType().Name}:{ex2.Message.Substring(0,Math.Min(80,ex2.Message.Length))}]"); }
+            }
+        }
+
+        var buttons = _window.FindAllDescendants(cf => cf.ByControlType(ControlType.Button));
+        Assert.True(buttons.Length > 3,
+            $"Expected calculator buttons but only found {buttons.Length} buttons. " +
+            $"Full tree ({allElements.Length} elements): [{string.Join("; ", info)}]");
+
+        var buttonNames = buttons.Select(b => b.Name).ToList();
+        Assert.Contains("7", buttonNames);
+        Assert.Contains("+", buttonNames);
+        Assert.Contains("=", buttonNames);
+        Assert.Contains("C", buttonNames);
+    }
+
+    [Fact]
+    public void AutomationTree_ButtonsHaveCorrectControlType()
+    {
+        var button7 = FindButtonByName("7");
+        Assert.NotNull(button7);
+        Assert.Equal(ControlType.Button, button7.ControlType);
+    }
+
+    [Fact]
+    public void AutomationTree_OperatorButtonsExist()
+    {
+        Assert.NotNull(FindButtonByName("+"));
+        Assert.NotNull(FindButtonByName("="));
+        // The subtract button may use Unicode minus sign (U+2212) or hyphen-minus (U+002D)
+        var minus = FindButtonByName("-") ?? FindButtonByName("\u2212");
+        Assert.NotNull(minus);
+    }
+
+    [Fact]
+    public void AutomationTree_HasTextElements()
+    {
+        var textElements = _window.FindAllDescendants(cf => cf.ByControlType(ControlType.Text));
+        Assert.True(textElements.Length > 0, "No Text (TextBlock) elements found in the automation tree");
+        var names = textElements.Select(t => t.Name).Where(n => !string.IsNullOrEmpty(n)).ToList();
+        Assert.True(names.Count > 0, "Text elements exist but none have a Name property value");
+    }
+
+    [Fact]
+    public void AutomationTree_ContainsEditControls()
+    {
+        var edits = _window.FindAllDescendants(cf => cf.ByControlType(ControlType.Edit));
+        Assert.True(edits.Length > 0, "No Edit (TextBox) controls found in the automation tree");
+    }
+
+    private AutomationElement FindButtonByName(string name)
+    {
+        var cf = new ConditionFactory(new UIA3PropertyLibrary());
+        return _window.FindFirstDescendant(cf.ByControlType(ControlType.Button).And(cf.ByName(name)));
+    }
+
+
+
+}
