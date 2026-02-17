@@ -495,7 +495,9 @@ namespace System.Windows.Input
                     InputMethod.Current.GotKeyboardFocus(_focus);
                 }
 
-                if (WpfFeatureSwitches.IsAccessibilitySupported && RuntimeFeature.IsDynamicCodeSupported)
+                // Phase 11: IsDynamicCodeSupported guard removed — UIA COM interop is now
+                // AOT-safe via [GeneratedComInterface]/[GeneratedComClass].
+                if (WpfFeatureSwitches.IsAccessibilitySupported)
                 {
                     //Could be also built-in into IsKeyboardFocused_Changed static on UIElement, ContentElement and UIElement3D.
                     //However the Automation likes to go immediately back on us so it would be better be last one...

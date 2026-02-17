@@ -104,10 +104,8 @@ namespace Microsoft.Windows.Automation.Peers
         /// <summary>
         /// Return Ribbon.IsDropDownOpen
         /// </summary>
-        ExpandCollapseState IExpandCollapseProvider.ExpandCollapseState
+        ExpandCollapseState IExpandCollapseProvider.get_ExpandCollapseState()
         {
-            get 
-            {
                 RibbonTab wrapperTab = GetWrapper() as RibbonTab;
                 if (wrapperTab != null)
                 {
@@ -128,7 +126,6 @@ namespace Microsoft.Windows.Automation.Peers
 
                 // When not minimized
                 return ExpandCollapseState.Expanded;
-            }
         }
 
         #endregion

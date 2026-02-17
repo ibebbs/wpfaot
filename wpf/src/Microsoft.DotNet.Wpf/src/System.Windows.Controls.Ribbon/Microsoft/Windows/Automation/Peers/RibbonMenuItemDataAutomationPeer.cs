@@ -191,10 +191,8 @@ namespace Microsoft.Windows.Automation.Peers
         }
 
         ///
-        ExpandCollapseState IExpandCollapseProvider.ExpandCollapseState
+        ExpandCollapseState IExpandCollapseProvider.get_ExpandCollapseState()
         {
-            get
-            {
                 UIElement owner = GetWrapper();
                 if (owner == null)
                 {
@@ -223,7 +221,6 @@ namespace Microsoft.Windows.Automation.Peers
                 }
 
                 return result;
-            }
         }
 
         #endregion
@@ -275,10 +272,8 @@ namespace Microsoft.Windows.Automation.Peers
         }
 
         ///
-        ToggleState IToggleProvider.ToggleState
+        ToggleState IToggleProvider.get_ToggleState()
         {
-            get
-            {
                 UIElement owner = GetWrapper();
                 if (owner == null)
                 {
@@ -292,22 +287,16 @@ namespace Microsoft.Windows.Automation.Peers
                 }
 
                 return menuItemOwner.IsChecked ? ToggleState.On : ToggleState.Off;
-            }
         }
 
         #endregion
 
         #region ITransformProvider Members
 
-        bool ITransformProvider.CanMove
-        {
-            get { return false; }
-        }
+        bool ITransformProvider.get_CanMove() { return false; }
 
-        bool ITransformProvider.CanResize
+        bool ITransformProvider.get_CanResize()
         {
-            get 
-            {
                 RibbonMenuItem owner = GetWrapper() as RibbonMenuItem;
                 if (owner != null)
                 {
@@ -315,13 +304,9 @@ namespace Microsoft.Windows.Automation.Peers
                 }
 
                 return false;
-            }
         }
 
-        bool ITransformProvider.CanRotate
-        {
-            get { return false; }
-        }
+        bool ITransformProvider.get_CanRotate() { return false; }
 
         void ITransformProvider.Move(double x, double y)
         {
@@ -345,7 +330,7 @@ namespace Microsoft.Windows.Automation.Peers
                 throw new InvalidOperationException(Microsoft.Windows.Controls.SR.UIA_OperationCannotBePerformed);
             }
 
-            if (!((ITransformProvider)this).CanResize || width <= 0 || height <= 0)
+            if (!((ITransformProvider)this).get_CanResize() || width <= 0 || height <= 0)
                 throw new InvalidOperationException(Microsoft.Windows.Controls.SR.UIA_OperationCannotBePerformed);
 
             if (!menuItemOwner.ResizePopupInternal(width, height))

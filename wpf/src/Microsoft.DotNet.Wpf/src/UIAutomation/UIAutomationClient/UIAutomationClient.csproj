@@ -4,7 +4,9 @@
     <Platforms>x86;x64;arm64</Platforms>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <DefineConstants>$(DefineConstants);UIAUTOMATIONCLIENT</DefineConstants>
-    <NoWarn>$(NoWarn);0618;CA1821</NoWarn>
+    <!-- Phase 11: SYSLIB1099 (Marshal.GetIUnknownForObject with [GeneratedComInterface]), IDE0076
+         (stale SuppressMessage after interface method renames), CA2256 are expected. -->
+    <NoWarn>$(NoWarn);0618;CA1821;SYSLIB1099;IDE0076;CA2256</NoWarn>
   </PropertyGroup>
   <PropertyGroup>
     <EnableDefaultItems>false</EnableDefaultItems>

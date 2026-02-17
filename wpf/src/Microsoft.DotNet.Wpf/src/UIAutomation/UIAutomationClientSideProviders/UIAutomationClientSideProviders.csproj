@@ -3,7 +3,9 @@
     <ProjectGuid>{D242FDF9-F132-4154-BB9F-3F85C39F6F4C}</ProjectGuid>
     <Platforms>x86;x64;arm64</Platforms>
     <DefineConstants>$(DefineConstants);UIAUTOMATIONCLIENTSIDEPROVIDERS</DefineConstants>
-    <NoWarn>$(NoWarn);0618</NoWarn>
+    <!-- Phase 11: SYSLIB1099 (Marshal.GetIUnknownForObject with [GeneratedComInterface]) is expected
+         in SafeArrayHelper and proxy code using manual COM pointer marshaling with [GeneratedComClass] types. -->
+    <NoWarn>$(NoWarn);0618;SYSLIB1099</NoWarn>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <PropertyGroup>

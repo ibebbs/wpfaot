@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 
@@ -95,19 +95,16 @@ namespace Microsoft.Windows.Automation.Peers
             throw new InvalidOperationException();
         }
 
-        bool ISelectionItemProvider.IsSelected
+        bool ISelectionItemProvider.get_IsSelected()
         {
-            get 
+            RibbonGalleryItem ribbonGalleryItem = GetWrapper() as RibbonGalleryItem;
+            if (ribbonGalleryItem != null)
             {
-                RibbonGalleryItem ribbonGalleryItem = GetWrapper() as RibbonGalleryItem;
-                if (ribbonGalleryItem != null)
-                {
-                    return ribbonGalleryItem.IsSelected;
-                }
-                else
-                {
-                    throw new ElementNotAvailableException();
-                }
+                return ribbonGalleryItem.IsSelected;
+            }
+            else
+            {
+                throw new ElementNotAvailableException();
             }
         }
 
@@ -133,20 +130,17 @@ namespace Microsoft.Windows.Automation.Peers
                 throw new ElementNotAvailableException();
         }
 
-        IRawElementProviderSimple ISelectionItemProvider.SelectionContainer
+        IRawElementProviderSimple ISelectionItemProvider.get_SelectionContainer()
         {
-            get
+            RibbonGalleryCategoryDataAutomationPeer categoryDataPeer = ParentCategoryDataAutomationPeer;
+            if(categoryDataPeer != null)
             {
-                RibbonGalleryCategoryDataAutomationPeer categoryDataPeer = ParentCategoryDataAutomationPeer;
-                if(categoryDataPeer != null)
-                {
-                    RibbonGalleryAutomationPeer galleryAutomationPeer = categoryDataPeer.GetParent() as RibbonGalleryAutomationPeer;
-                    if (galleryAutomationPeer != null)
-                        return ProviderFromPeer(galleryAutomationPeer);
-                }
-
-                return null;
+                RibbonGalleryAutomationPeer galleryAutomationPeer = categoryDataPeer.GetParent() as RibbonGalleryAutomationPeer;
+                if (galleryAutomationPeer != null)
+                    return ProviderFromPeer(galleryAutomationPeer);
             }
+
+            return null;
         }
 
         #endregion

@@ -84,12 +84,9 @@ namespace Microsoft.Windows.Automation.Peers
             }
         }
 
-        ToggleState IToggleProvider.ToggleState
+        ToggleState IToggleProvider.get_ToggleState()
         {
-            get
-            {
                 return OwningSplitButton.IsChecked ? ToggleState.On : ToggleState.Off;
-            }
         }
 
         #endregion

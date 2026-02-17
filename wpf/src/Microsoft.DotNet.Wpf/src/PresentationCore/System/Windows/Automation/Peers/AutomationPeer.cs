@@ -386,8 +386,11 @@ namespace System.Windows.Automation.Peers
 
         internal static void RaiseFocusChangedEventHelper(IInputElement newFocus)
         {
-            // Phase 9: Skip UIAutomation focus events when accessibility is disabled or in AOT without COM source generation.
-            if (!WpfFeatureSwitches.IsAccessibilitySupported || !RuntimeFeature.IsDynamicCodeSupported)
+            // Phase 9/11: Skip UIAutomation focus events when accessibility is disabled.
+            // Phase 11 converted all UIA provider interfaces to [GeneratedComInterface] and
+            // implementation classes to [GeneratedComClass], so the IsDynamicCodeSupported
+            // guard is no longer needed — automation COM interop is now AOT-safe.
+            if (!WpfFeatureSwitches.IsAccessibilitySupported)
             {
                 return;
             }

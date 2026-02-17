@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 
@@ -120,18 +120,15 @@ namespace Microsoft.Windows.Automation.Peers
         /// <summary>
         /// Return IsDropDownOpen
         /// </summary>
-        ExpandCollapseState IExpandCollapseProvider.ExpandCollapseState
+        ExpandCollapseState IExpandCollapseProvider.get_ExpandCollapseState()
         {
-            get
+            RibbonGroup wrapperGroup = GetWrapper() as RibbonGroup;
+            if (wrapperGroup != null && wrapperGroup.IsCollapsed)
             {
-                RibbonGroup wrapperGroup = GetWrapper() as RibbonGroup;
-                if (wrapperGroup != null && wrapperGroup.IsCollapsed)
-                {
-                    return wrapperGroup.IsDropDownOpen ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed;
-                }
-
-                return ExpandCollapseState.LeafNode;
+                return wrapperGroup.IsDropDownOpen ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed;
             }
+
+            return ExpandCollapseState.LeafNode;
         }
 
         #endregion 

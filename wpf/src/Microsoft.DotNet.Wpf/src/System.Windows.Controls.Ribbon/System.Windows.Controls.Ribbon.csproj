@@ -1,10 +1,12 @@
-﻿<Project Sdk="Microsoft.Net.Sdk">
+<Project Sdk="Microsoft.Net.Sdk">
 
   <PropertyGroup>
     <Platforms>x86;x64;arm64</Platforms>
     <EnableDefaultItems>false</EnableDefaultItems>
     <DefineConstants>$(DefineConstants);RIBBON_IN_FRAMEWORK</DefineConstants>
-    <NoWarn>$(NoWarn);0618</NoWarn>
+    <NoWarn>$(NoWarn);0618;CS0436;SYSLIB1099</NoWarn>
+    <!-- Phase 11: Required for SafeArrayHelper and [PreserveSig] nint* methods in automation peers -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>None</ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>
 
     <!-- Enable Markup compilation using our own internally build PresentationBuildTasks.dll -->
@@ -150,6 +152,7 @@
     <Compile Include="Microsoft\Windows\Input\CommandHelpers.cs" />
     <Compile Include="Microsoft\Windows\Input\IPreviewCommand.cs" />
     <Compile Include="Microsoft\Windows\Input\IPreviewCommandSource.cs" />
+    <Compile Include="MS\Internal\Automation\SafeArrayHelper.cs" />
     <Compile Include="MS\Internal\Generated\DoubleUtil.cs" />
 
   </ItemGroup>

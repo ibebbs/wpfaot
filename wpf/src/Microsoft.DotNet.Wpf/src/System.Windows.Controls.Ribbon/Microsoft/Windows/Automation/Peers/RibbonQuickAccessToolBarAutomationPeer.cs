@@ -120,12 +120,9 @@ namespace Microsoft.Windows.Automation.Peers
             }
         }
 
-        public ExpandCollapseState ExpandCollapseState
+        ExpandCollapseState IExpandCollapseProvider.get_ExpandCollapseState()
         {
-            get 
-            {
                 return OwningToolBar.HasOverflowItems && OwningToolBar.IsOverflowOpen ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed;
-            }
         }
 
         #endregion

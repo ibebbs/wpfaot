@@ -100,12 +100,9 @@ namespace Microsoft.Windows.Automation.Peers
         
         #region IValueProvider Members
 
-        public bool IsReadOnly
+        bool IValueProvider.get_IsReadOnly()
         {
-            get
-            {
                 return !OwningComboBox.IsEnabled;
-            }
         }
 
         public void SetValue(string value)
@@ -119,12 +116,9 @@ namespace Microsoft.Windows.Automation.Peers
             owner.Text = value;
         }
 
-        public string Value
+        string IValueProvider.get_Value()
         {
-            get
-            {
                 return OwningComboBox.Text;
-            }
         }
 
         #endregion

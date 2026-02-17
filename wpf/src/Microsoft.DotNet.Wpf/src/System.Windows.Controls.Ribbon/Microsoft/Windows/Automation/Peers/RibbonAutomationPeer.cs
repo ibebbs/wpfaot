@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 
@@ -231,20 +231,14 @@ namespace Microsoft.Windows.Automation.Peers
         /// <summary>
         /// Ribbon has one and only one Tab selected.
         /// </summary>
-        bool ISelectionProvider.IsSelectionRequired 
+        bool ISelectionProvider.get_IsSelectionRequired()
         {
-            get
-            {
-                return true;
-            }
+            return true;
         }
 
-        bool ISelectionProvider.CanSelectMultiple
+        bool ISelectionProvider.get_CanSelectMultiple()
         {
-            get
-            {
-                return false;
-            }
+            return false;
         }
         #endregion
 
@@ -270,12 +264,9 @@ namespace Microsoft.Windows.Automation.Peers
         /// <summary>
         /// Return Ribbon.IsMinimized
         /// </summary>
-        public ExpandCollapseState ExpandCollapseState
+        ExpandCollapseState IExpandCollapseProvider.get_ExpandCollapseState()
         {
-            get 
-            {
-                return OwningRibbon.IsMinimized ? ExpandCollapseState.Collapsed : ExpandCollapseState.Expanded;
-            }
+            return OwningRibbon.IsMinimized ? ExpandCollapseState.Collapsed : ExpandCollapseState.Expanded;
         }
 
         #endregion

@@ -189,46 +189,40 @@ namespace Microsoft.Windows.Automation.Peers
             owner.IsDropDownOpen = true;
         }
 
-        ExpandCollapseState IExpandCollapseProvider.ExpandCollapseState
+        ExpandCollapseState IExpandCollapseProvider.get_ExpandCollapseState()
         {
-            get 
+            ExpandCollapseState result = ExpandCollapseState.Collapsed;
+            RibbonMenuButton owner = OwningMenuButton;
+        
+            if (!owner.HasItems)
             {
-                ExpandCollapseState result = ExpandCollapseState.Collapsed;
-                RibbonMenuButton owner = OwningMenuButton;
-            
-                if (!owner.HasItems)
-                {
-                    result = ExpandCollapseState.LeafNode;
-                }
-                else if (owner.IsDropDownOpen)
-                {
-                    result = ExpandCollapseState.Expanded;
-                }
-
-                return result;
+                result = ExpandCollapseState.LeafNode;
             }
+            else if (owner.IsDropDownOpen)
+            {
+                result = ExpandCollapseState.Expanded;
+            }
+
+            return result;
         }
 
         #endregion
 
         #region ITransformProvider Members
 
-        bool ITransformProvider.CanMove
+        bool ITransformProvider.get_CanMove()
         {
-            get { return false; }
+            return false;
         }
 
-        bool ITransformProvider.CanResize
+        bool ITransformProvider.get_CanResize()
         {
-            get 
-            {
-                return IsEnabled() && (OwningMenuButton.CanUserResizeVertically || OwningMenuButton.CanUserResizeHorizontally);
-            }
+            return IsEnabled() && (OwningMenuButton.CanUserResizeVertically || OwningMenuButton.CanUserResizeHorizontally);
         }
 
-        bool ITransformProvider.CanRotate
+        bool ITransformProvider.get_CanRotate()
         {
-            get { return false; }
+            return false;
         }
 
         void ITransformProvider.Move(double x, double y)
@@ -241,7 +235,7 @@ namespace Microsoft.Windows.Automation.Peers
             if (!IsEnabled())
                 throw new ElementNotEnabledException();
 
-            if (!((ITransformProvider)this).CanResize || width <= 0 || height <= 0)
+            if (!((ITransformProvider)this).get_CanResize() || width <= 0 || height <= 0)
                 throw new InvalidOperationException(Microsoft.Windows.Controls.SR.UIA_OperationCannotBePerformed);
 
             if (!OwningMenuButton.ResizePopupInternal(width, height))

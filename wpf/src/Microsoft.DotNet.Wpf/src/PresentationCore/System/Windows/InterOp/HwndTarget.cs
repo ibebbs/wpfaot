@@ -1436,6 +1436,16 @@ namespace System.Windows.Interop
         {
             try
             {
+                // Phase 11: When accessibility is disabled via feature switch, return zero
+                // early to prevent any automation tree exposure. This ensures no UIA COM
+                // objects are created, which is important both for trimming (dead-code
+                // elimination of automation types) and for AOT safety when accessibility
+                // is intentionally disabled.
+                if (!WpfFeatureSwitches.IsAccessibilitySupported)
+                {
+                    return IntPtr.Zero;
+                }
+
                 if (root == null)
                 {
                     // Valid case, but need to handle separately. For now, return 0 to avoid exceptions

@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 namespace Microsoft.Windows.Input
@@ -23,9 +23,10 @@ namespace System.Windows.Automation.Peers
     public partial class RibbonAutomationPeer : System.Windows.Automation.Peers.SelectorAutomationPeer, System.Windows.Automation.Provider.IExpandCollapseProvider, System.Windows.Automation.Provider.ISelectionProvider
     {
         public RibbonAutomationPeer(System.Windows.Controls.Ribbon.Ribbon owner) : base (default(System.Windows.Controls.Primitives.Selector)) { }
-        public System.Windows.Automation.ExpandCollapseState ExpandCollapseState { get { throw null; } }
-        bool System.Windows.Automation.Provider.ISelectionProvider.CanSelectMultiple { get { throw null; } }
-        bool System.Windows.Automation.Provider.ISelectionProvider.IsSelectionRequired { get { throw null; } }
+        System.Windows.Automation.ExpandCollapseState System.Windows.Automation.Provider.IExpandCollapseProvider.get_ExpandCollapseState() { throw null; }
+        bool System.Windows.Automation.Provider.ISelectionProvider.get_CanSelectMultiple() { throw null; }
+        bool System.Windows.Automation.Provider.ISelectionProvider.get_IsSelectionRequired() { throw null; }
+        int System.Windows.Automation.Provider.ISelectionProvider.GetSelection(out nint retVal) { throw null; }
         public void Collapse() { }
         protected override System.Windows.Automation.Peers.ItemAutomationPeer CreateItemAutomationPeer(object item) { throw null; }
         public void Expand() { }
@@ -55,8 +56,8 @@ namespace System.Windows.Automation.Peers
     public partial class RibbonComboBoxAutomationPeer : System.Windows.Automation.Peers.RibbonMenuButtonAutomationPeer, System.Windows.Automation.Provider.IValueProvider
     {
         public RibbonComboBoxAutomationPeer(System.Windows.Controls.Ribbon.RibbonComboBox owner) : base (default(System.Windows.Controls.Ribbon.RibbonMenuButton)) { }
-        public bool IsReadOnly { get { throw null; } }
-        public string Value { get { throw null; } }
+        bool System.Windows.Automation.Provider.IValueProvider.get_IsReadOnly() { throw null; }
+        string System.Windows.Automation.Provider.IValueProvider.get_Value() { throw null; }
         protected override System.Collections.Generic.List<System.Windows.Automation.Peers.AutomationPeer> GetChildrenCore() { throw null; }
         public override object GetPattern(System.Windows.Automation.Peers.PatternInterface patternInterface) { throw null; }
         protected override void SetFocusCore() { }
@@ -113,15 +114,15 @@ namespace System.Windows.Automation.Peers
     public partial class RibbonGalleryAutomationPeer : System.Windows.Automation.Peers.ItemsControlAutomationPeer, System.Windows.Automation.Provider.ISelectionProvider
     {
         public RibbonGalleryAutomationPeer(System.Windows.Controls.Ribbon.RibbonGallery owner) : base (default(System.Windows.Controls.ItemsControl)) { }
-        bool System.Windows.Automation.Provider.ISelectionProvider.CanSelectMultiple { get { throw null; } }
-        bool System.Windows.Automation.Provider.ISelectionProvider.IsSelectionRequired { get { throw null; } }
+        bool System.Windows.Automation.Provider.ISelectionProvider.get_CanSelectMultiple() { throw null; }
+        bool System.Windows.Automation.Provider.ISelectionProvider.get_IsSelectionRequired() { throw null; }
+        int System.Windows.Automation.Provider.ISelectionProvider.GetSelection(out nint retVal) { throw null; }
         protected override System.Windows.Automation.Peers.ItemAutomationPeer CreateItemAutomationPeer(object item) { throw null; }
         protected override System.Windows.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() { throw null; }
         protected override System.Collections.Generic.List<System.Windows.Automation.Peers.AutomationPeer> GetChildrenCore() { throw null; }
         protected override string GetClassNameCore() { throw null; }
         protected override string GetHelpTextCore() { throw null; }
         public override object GetPattern(System.Windows.Automation.Peers.PatternInterface patternInterface) { throw null; }
-        System.Windows.Automation.Provider.IRawElementProviderSimple[] System.Windows.Automation.Provider.ISelectionProvider.GetSelection() { throw null; }
     }
     public partial class RibbonGalleryCategoryAutomationPeer : System.Windows.Automation.Peers.ItemsControlAutomationPeer
     {
@@ -152,8 +153,8 @@ namespace System.Windows.Automation.Peers
     {
         public RibbonGalleryItemDataAutomationPeer(object owner, System.Windows.Automation.Peers.ItemsControlAutomationPeer itemsControlAutomationPeer, System.Windows.Automation.Peers.RibbonGalleryCategoryDataAutomationPeer parentCategoryDataAutomationPeer) : base (default(object), default(System.Windows.Automation.Peers.ItemsControlAutomationPeer)) { }
         public System.Windows.Automation.Peers.RibbonGalleryCategoryDataAutomationPeer ParentCategoryDataAutomationPeer { get { throw null; } }
-        bool System.Windows.Automation.Provider.ISelectionItemProvider.IsSelected { get { throw null; } }
-        System.Windows.Automation.Provider.IRawElementProviderSimple System.Windows.Automation.Provider.ISelectionItemProvider.SelectionContainer { get { throw null; } }
+        bool System.Windows.Automation.Provider.ISelectionItemProvider.get_IsSelected() { throw null; }
+        System.Windows.Automation.Provider.IRawElementProviderSimple System.Windows.Automation.Provider.ISelectionItemProvider.get_SelectionContainer() { throw null; }
         protected override System.Windows.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() { throw null; }
         protected override string GetClassNameCore() { throw null; }
         public override object GetPattern(System.Windows.Automation.Peers.PatternInterface patternInterface) { throw null; }
@@ -174,7 +175,7 @@ namespace System.Windows.Automation.Peers
     public partial class RibbonGroupDataAutomationPeer : System.Windows.Automation.Peers.ItemAutomationPeer, System.Windows.Automation.Provider.IExpandCollapseProvider, System.Windows.Automation.Provider.IScrollItemProvider
     {
         public RibbonGroupDataAutomationPeer(object item, System.Windows.Automation.Peers.RibbonTabAutomationPeer itemsControlPeer) : base (default(object), default(System.Windows.Automation.Peers.ItemsControlAutomationPeer)) { }
-        System.Windows.Automation.ExpandCollapseState System.Windows.Automation.Provider.IExpandCollapseProvider.ExpandCollapseState { get { throw null; } }
+        System.Windows.Automation.ExpandCollapseState System.Windows.Automation.Provider.IExpandCollapseProvider.get_ExpandCollapseState() { throw null; }
         protected override System.Windows.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() { throw null; }
         protected override string GetClassNameCore() { throw null; }
         public override object GetPattern(System.Windows.Automation.Peers.PatternInterface patternInterface) { throw null; }
@@ -193,10 +194,10 @@ namespace System.Windows.Automation.Peers
     public partial class RibbonMenuButtonAutomationPeer : System.Windows.Automation.Peers.ItemsControlAutomationPeer, System.Windows.Automation.Provider.IExpandCollapseProvider, System.Windows.Automation.Provider.ITransformProvider
     {
         public RibbonMenuButtonAutomationPeer(System.Windows.Controls.Ribbon.RibbonMenuButton owner) : base (default(System.Windows.Controls.ItemsControl)) { }
-        System.Windows.Automation.ExpandCollapseState System.Windows.Automation.Provider.IExpandCollapseProvider.ExpandCollapseState { get { throw null; } }
-        bool System.Windows.Automation.Provider.ITransformProvider.CanMove { get { throw null; } }
-        bool System.Windows.Automation.Provider.ITransformProvider.CanResize { get { throw null; } }
-        bool System.Windows.Automation.Provider.ITransformProvider.CanRotate { get { throw null; } }
+        System.Windows.Automation.ExpandCollapseState System.Windows.Automation.Provider.IExpandCollapseProvider.get_ExpandCollapseState() { throw null; }
+        bool System.Windows.Automation.Provider.ITransformProvider.get_CanMove() { throw null; }
+        bool System.Windows.Automation.Provider.ITransformProvider.get_CanResize() { throw null; }
+        bool System.Windows.Automation.Provider.ITransformProvider.get_CanRotate() { throw null; }
         protected override System.Windows.Automation.Peers.ItemAutomationPeer CreateItemAutomationPeer(object item) { throw null; }
         protected override string GetAccessKeyCore() { throw null; }
         protected override System.Windows.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() { throw null; }
@@ -223,11 +224,11 @@ namespace System.Windows.Automation.Peers
     public partial class RibbonMenuItemDataAutomationPeer : System.Windows.Automation.Peers.ItemAutomationPeer, System.Windows.Automation.Provider.IExpandCollapseProvider, System.Windows.Automation.Provider.IInvokeProvider, System.Windows.Automation.Provider.IToggleProvider, System.Windows.Automation.Provider.ITransformProvider
     {
         public RibbonMenuItemDataAutomationPeer(object item, System.Windows.Automation.Peers.ItemsControlAutomationPeer itemsControlPeer) : base (default(object), default(System.Windows.Automation.Peers.ItemsControlAutomationPeer)) { }
-        System.Windows.Automation.ExpandCollapseState System.Windows.Automation.Provider.IExpandCollapseProvider.ExpandCollapseState { get { throw null; } }
-        System.Windows.Automation.ToggleState System.Windows.Automation.Provider.IToggleProvider.ToggleState { get { throw null; } }
-        bool System.Windows.Automation.Provider.ITransformProvider.CanMove { get { throw null; } }
-        bool System.Windows.Automation.Provider.ITransformProvider.CanResize { get { throw null; } }
-        bool System.Windows.Automation.Provider.ITransformProvider.CanRotate { get { throw null; } }
+        System.Windows.Automation.ExpandCollapseState System.Windows.Automation.Provider.IExpandCollapseProvider.get_ExpandCollapseState() { throw null; }
+        System.Windows.Automation.ToggleState System.Windows.Automation.Provider.IToggleProvider.get_ToggleState() { throw null; }
+        bool System.Windows.Automation.Provider.ITransformProvider.get_CanMove() { throw null; }
+        bool System.Windows.Automation.Provider.ITransformProvider.get_CanResize() { throw null; }
+        bool System.Windows.Automation.Provider.ITransformProvider.get_CanRotate() { throw null; }
         protected override System.Windows.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() { throw null; }
         protected override string GetClassNameCore() { throw null; }
         public override object GetPattern(System.Windows.Automation.Peers.PatternInterface patternInterface) { throw null; }
@@ -242,7 +243,7 @@ namespace System.Windows.Automation.Peers
     public partial class RibbonQuickAccessToolBarAutomationPeer : System.Windows.Automation.Peers.ItemsControlAutomationPeer, System.Windows.Automation.Provider.IExpandCollapseProvider
     {
         public RibbonQuickAccessToolBarAutomationPeer(System.Windows.Controls.Ribbon.RibbonQuickAccessToolBar owner) : base (default(System.Windows.Controls.ItemsControl)) { }
-        public System.Windows.Automation.ExpandCollapseState ExpandCollapseState { get { throw null; } }
+        System.Windows.Automation.ExpandCollapseState System.Windows.Automation.Provider.IExpandCollapseProvider.get_ExpandCollapseState() { throw null; }
         public void Collapse() { }
         protected override System.Windows.Automation.Peers.ItemAutomationPeer CreateItemAutomationPeer(object item) { throw null; }
         public void Expand() { }
@@ -268,7 +269,7 @@ namespace System.Windows.Automation.Peers
     public partial class RibbonSplitButtonAutomationPeer : System.Windows.Automation.Peers.RibbonMenuButtonAutomationPeer, System.Windows.Automation.Provider.IInvokeProvider, System.Windows.Automation.Provider.IToggleProvider
     {
         public RibbonSplitButtonAutomationPeer(System.Windows.Controls.Ribbon.RibbonSplitButton owner) : base (default(System.Windows.Controls.Ribbon.RibbonMenuButton)) { }
-        System.Windows.Automation.ToggleState System.Windows.Automation.Provider.IToggleProvider.ToggleState { get { throw null; } }
+        System.Windows.Automation.ToggleState System.Windows.Automation.Provider.IToggleProvider.get_ToggleState() { throw null; }
         protected override System.Windows.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() { throw null; }
         public override object GetPattern(System.Windows.Automation.Peers.PatternInterface patternInterface) { throw null; }
         void System.Windows.Automation.Provider.IInvokeProvider.Invoke() { }
@@ -285,7 +286,7 @@ namespace System.Windows.Automation.Peers
     public partial class RibbonTabDataAutomationPeer : System.Windows.Automation.Peers.SelectorItemAutomationPeer, System.Windows.Automation.Provider.IExpandCollapseProvider, System.Windows.Automation.Provider.IScrollItemProvider, System.Windows.Automation.Provider.ISelectionItemProvider
     {
         public RibbonTabDataAutomationPeer(object item, System.Windows.Automation.Peers.RibbonAutomationPeer itemsControlPeer) : base (default(object), default(System.Windows.Automation.Peers.SelectorAutomationPeer)) { }
-        System.Windows.Automation.ExpandCollapseState System.Windows.Automation.Provider.IExpandCollapseProvider.ExpandCollapseState { get { throw null; } }
+        System.Windows.Automation.ExpandCollapseState System.Windows.Automation.Provider.IExpandCollapseProvider.get_ExpandCollapseState() { throw null; }
         protected override System.Windows.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() { throw null; }
         protected override string GetClassNameCore() { throw null; }
         public override object GetPattern(System.Windows.Automation.Peers.PatternInterface patternInterface) { throw null; }

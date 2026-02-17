@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 
@@ -8,6 +8,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Windows.Automation.Provider;
+using MS.Internal.Automation;
 #if RIBBON_IN_FRAMEWORK
 using System.Windows.Controls.Ribbon;
 
@@ -151,16 +152,16 @@ namespace Microsoft.Windows.Automation.Peers
         /// <summary>
         /// True
         /// </summary>
-        bool ISelectionProvider.CanSelectMultiple
+        bool ISelectionProvider.get_CanSelectMultiple()
         {
-            get { return false; }
+            return false;
         }
 
         /// <summary>
         /// return SelectedContainers for SelectedItem
         /// </summary>
         /// <returns></returns>
-        IRawElementProviderSimple[] ISelectionProvider.GetSelection()
+        unsafe int ISelectionProvider.GetSelection(nint* retVal)
         {
             List<IRawElementProviderSimple> selectedProviders = new List<IRawElementProviderSimple>();
             Collection<RibbonGalleryItem> selectedContainers = ((RibbonGallery)Owner).SelectedContainers;
@@ -179,20 +180,18 @@ namespace Microsoft.Windows.Automation.Peers
                 }
             }
 
-            if (selectedProviders.Count != 0)
-            {
-                return selectedProviders.ToArray();
-            }
-
-            return null;
+            IRawElementProviderSimple[] items = selectedProviders.Count != 0 ? selectedProviders.ToArray() : null;
+            if (retVal != null)
+                *retVal = SafeArrayHelper.CreateFromProviders(items);
+            return 0; // S_OK
         }
 
         /// <summary>
         /// False
         /// </summary>
-        bool ISelectionProvider.IsSelectionRequired
+        bool ISelectionProvider.get_IsSelectionRequired()
         {
-            get { return false; }
+            return false;
         }
 
         #endregion

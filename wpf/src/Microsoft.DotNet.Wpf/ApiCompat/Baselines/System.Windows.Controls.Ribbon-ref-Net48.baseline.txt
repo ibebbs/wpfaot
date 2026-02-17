@@ -1,1 +1,6 @@
-Total Issues: 0
+Compat issues with assembly System.Windows.Controls.Ribbon:
+MembersMustExist : Member 'public System.Windows.Automation.ExpandCollapseState System.Windows.Automation.Peers.RibbonAutomationPeer.ExpandCollapseState.get()' does not exist in the implementation but it does exist in the contract.
+MembersMustExist : Member 'public System.Boolean System.Windows.Automation.Peers.RibbonComboBoxAutomationPeer.IsReadOnly.get()' does not exist in the implementation but it does exist in the contract.
+MembersMustExist : Member 'public System.String System.Windows.Automation.Peers.RibbonComboBoxAutomationPeer.Value.get()' does not exist in the implementation but it does exist in the contract.
+MembersMustExist : Member 'public System.Windows.Automation.ExpandCollapseState System.Windows.Automation.Peers.RibbonQuickAccessToolBarAutomationPeer.ExpandCollapseState.get()' does not exist in the implementation but it does exist in the contract.
+Total Issues: 4

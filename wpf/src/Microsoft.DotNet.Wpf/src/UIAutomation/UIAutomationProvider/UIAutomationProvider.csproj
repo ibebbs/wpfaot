@@ -1,8 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- Phase 11: CS3016 (array attribute args not CLS-compliant) and CA2256 (DynamicInterfaceCastable)
-         are emitted by the [GeneratedComInterface] source generator and can be safely suppressed. -->
-    <NoWarn>$(NoWarn);0618;CS3016;CS3001;CA2256</NoWarn>
+    <!-- Phase 11: CS3016 (array attribute args not CLS-compliant), CA2256 (DynamicInterfaceCastable),
+         and SYSLIB1230 (cross-assembly [GeneratedComInterface] base) are emitted by the COM source
+         generator and can be safely suppressed. SYSLIB1230 is informational: IRawElementProviderSimple
+         is in UIAutomationTypes while derived interfaces are in UIAutomationProvider. -->
+    <NoWarn>$(NoWarn);0618;CS3016;CS3001;CA2256;SYSLIB1230</NoWarn>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <DefineConstants>$(DefineConstants);AUTOMATION</DefineConstants>
     <EnablePInvokeAnalyzer>false</EnablePInvokeAnalyzer>
