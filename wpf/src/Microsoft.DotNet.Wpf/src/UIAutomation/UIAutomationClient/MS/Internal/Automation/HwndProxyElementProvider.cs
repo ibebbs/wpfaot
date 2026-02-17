@@ -58,12 +58,12 @@ namespace MS.Internal.Automation
 
         #region IRawElementProviderSimple
 
-        ProviderOptions IRawElementProviderSimple.get_ProviderOptions()
+        public ProviderOptions get_ProviderOptions()
         {
             return ProviderOptions.ClientSideProvider;
         }
 
-        unsafe int IRawElementProviderSimple.GetPatternProvider(int patternId, nint* retVal)
+        public unsafe int GetPatternProvider(int patternId, nint* retVal)
         {
             if (retVal != null)
                 *retVal = 0;
@@ -88,7 +88,7 @@ namespace MS.Internal.Automation
             return 0; // S_OK
         }
 
-        unsafe int IRawElementProviderSimple.GetPropertyValue(int propertyId, void* retVal)
+        public unsafe int GetPropertyValue(int propertyId, void* retVal)
         {
             object value = GetPropertyValueCore(propertyId);
             if (retVal != null)
@@ -197,7 +197,7 @@ namespace MS.Internal.Automation
             return null;
         }
 
-        IRawElementProviderSimple IRawElementProviderSimple.get_HostRawElementProvider()
+        public IRawElementProviderSimple get_HostRawElementProvider()
         {
             // Not needed, since this *is* a host - HWNDs aren't hosted in anything else,
             // they are the base UI that everything else lives in.
@@ -208,7 +208,7 @@ namespace MS.Internal.Automation
 
         #region IRawElementProviderFragment
 
-        IRawElementProviderFragment IRawElementProviderFragment.Navigate(NavigateDirection direction)
+        public IRawElementProviderFragment Navigate(NavigateDirection direction)
         {
             HwndProxyElementProvider dest = null;
             switch (direction)
@@ -222,7 +222,7 @@ namespace MS.Internal.Automation
             return dest;
         }
 
-        unsafe int IRawElementProviderFragment.GetRuntimeId(nint* retVal)
+        public unsafe int GetRuntimeId(nint* retVal)
         {
             if (retVal != null)
                 *retVal = 0;
@@ -238,7 +238,7 @@ namespace MS.Internal.Automation
             return 0; // S_OK
         }
 
-        unsafe int IRawElementProviderFragment.get_BoundingRectangle(void* retVal)
+        public unsafe int get_BoundingRectangle(void* retVal)
         {
             // Special case for minimized windows - top level minimized windows
             // are actually moved off to a strange location (eg. -32000, -32000)
@@ -266,7 +266,7 @@ namespace MS.Internal.Automation
             return 0; // S_OK
         }
 
-        unsafe int IRawElementProviderFragment.GetEmbeddedFragmentRoots(nint* retVal)
+        public unsafe int GetEmbeddedFragmentRoots(nint* retVal)
         {
             if (retVal != null)
                 *retVal = 0;
@@ -281,12 +281,12 @@ namespace MS.Internal.Automation
             return 0; // S_OK
         }
 
-        void IRawElementProviderFragment.SetFocus()
+        public void SetFocus()
         {
             SetFocus(_hwnd);
         }
 
-        IRawElementProviderFragmentRoot IRawElementProviderFragment.get_FragmentRoot()
+        public IRawElementProviderFragmentRoot get_FragmentRoot()
         {
             return GetRootProvider();
         }
@@ -295,12 +295,12 @@ namespace MS.Internal.Automation
 
         #region IRawElementProviderFragmentRoot
 
-        IRawElementProviderFragment IRawElementProviderFragmentRoot.ElementProviderFromPoint(double x, double y)
+        public IRawElementProviderFragment ElementProviderFromPoint(double x, double y)
         {
             return ElementProviderFromPoint(_hwnd, x, y);
         }
 
-        IRawElementProviderFragment IRawElementProviderFragmentRoot.GetFocus()
+        public IRawElementProviderFragment GetFocus()
         {
             return GetFocusedProvider();
         }

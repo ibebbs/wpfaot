@@ -2,7 +2,7 @@
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
   <PropertyGroup>
     <DefineConstants>$(DefineConstants);CORE_NATIVEMETHODS;PRESENTATION_CORE;COMMONDPS</DefineConstants>
-    <NoWarn>$(NoWarn);0618;0436;1058;1705;3001;3002;3003;3009;3016;3024;IDE0031;CA2256;SYSLIB1051</NoWarn>
+    <NoWarn>$(NoWarn);0618;0436;1058;1705;3001;3002;3003;3009;3016;3024;IDE0031;CA2256;SYSLIB1051;SYSLIB1099</NoWarn>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- SYSLIB5005: System.Formats.Nrbf is experimental -->
     <NoWarn>$(NoWarn);SYSLIB5005</NoWarn>
@@ -136,6 +136,7 @@
     <Compile Include="MS\Internal\Automation\AutomationPropertyInfo.cs" />
     <Compile Include="MS\Internal\Automation\DockProviderWrapper.cs" />
     <Compile Include="MS\Internal\Automation\ElementProxy.cs" />
+    <Compile Include="MS\Internal\Automation\SafeArrayHelper.cs" />
     <Compile Include="MS\Internal\Automation\ElementUtil.cs" />
     <Compile Include="MS\Internal\Automation\EventMap.cs" />
     <Compile Include="MS\Internal\Automation\ExpandCollapseProviderWrapper.cs" />

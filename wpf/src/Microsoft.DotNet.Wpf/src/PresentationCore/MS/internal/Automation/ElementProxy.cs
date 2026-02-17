@@ -28,7 +28,7 @@ namespace MS.Internal.Automation
     // Currently exposes just BoundingRectangle, ClassName, IsEnabled
     // and IsKeyboardFocused properties.
     [GeneratedComClass]
-    internal partial class ElementProxy: IRawElementProviderFragmentRoot, IRawElementProviderAdviseEvents
+    internal partial class ElementProxy: IRawElementProviderSimple, IRawElementProviderFragment, IRawElementProviderFragmentRoot, IRawElementProviderAdviseEvents
     {
         //------------------------------------------------------
         //
@@ -100,15 +100,7 @@ namespace MS.Internal.Automation
                 throw new ElementNotAvailableException();
             }
             object result = ElementUtil.Invoke(peer, new DispatcherOperationCallback(InContextGetPropertyValue), propertyId);
-            // Phase 11: Write the result as a COM VARIANT to the output pointer.
-            // For now, we write a VT_EMPTY VARIANT. Full VARIANT marshalling will be
-            // implemented with helper methods in a subsequent step.
-            if (retVal != null)
-            {
-                // Zero out the VARIANT struct (16 bytes on x64)
-                *(nint*)retVal = 0;
-                *((nint*)retVal + 1) = 0;
-            }
+            SafeArrayHelper.WriteVariant(retVal, result);
             return 0; // S_OK
         }
 

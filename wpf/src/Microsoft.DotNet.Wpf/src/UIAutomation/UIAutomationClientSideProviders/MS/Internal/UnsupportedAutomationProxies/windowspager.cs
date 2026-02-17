@@ -225,7 +225,7 @@ namespace MS.Internal.UnsupportedAutomationProxies
         //  Interface IRawElementProviderHwndOverride
         //
         //------------------------------------------------------
-        IRawElementProviderSimple IRawElementProviderHwndOverride.GetOverrideProviderForHwnd (IntPtr hwnd)
+        public IRawElementProviderSimple GetOverrideProviderForHwnd (IntPtr hwnd)
         {
             // return the appropriate placeholder for the given hwnd...
             if (Misc.GetWindow(_hwnd, NativeMethods.GW_CHILD) == hwnd)
@@ -786,12 +786,9 @@ namespace MS.Internal.UnsupportedAutomationProxies
 
             #region ProxySimple Interface
 
-            internal override ProviderOptions ProviderOptions
+            public override ProviderOptions get_ProviderOptions()
             {
-                get
-                {
-                    return base.ProviderOptions | ProviderOptions.OverrideProvider;
-                }
+                return base.get_ProviderOptions() | ProviderOptions.OverrideProvider;
             }
 
             // Process all the Logical and Raw Element Properties

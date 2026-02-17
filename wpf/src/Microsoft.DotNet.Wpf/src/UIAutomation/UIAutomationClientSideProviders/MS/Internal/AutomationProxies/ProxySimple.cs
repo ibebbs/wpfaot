@@ -75,12 +75,9 @@ namespace MS.Internal.AutomationProxies
 
         #region ProxySimple Methods
 
-        internal virtual ProviderOptions ProviderOptions
+        public virtual ProviderOptions get_ProviderOptions()
         {
-            get
-            {
-                return ProviderOptions.ClientSideProvider;
-            }
+            return ProviderOptions.ClientSideProvider;
         }
 
         // Returns the bounding rectangle of the control.
@@ -159,17 +156,14 @@ namespace MS.Internal.AutomationProxies
             return id;
         }
 
-        internal virtual IRawElementProviderSimple HostRawElementProvider
+        public virtual IRawElementProviderSimple get_HostRawElementProvider()
         {
-            get
+            if (_hwnd == IntPtr.Zero || (GetParent() != null && GetParent()._hwnd == _hwnd))
             {
-                if (_hwnd == IntPtr.Zero || (GetParent() != null && GetParent()._hwnd == _hwnd))
-                {
-                    return null;
-                }
-
-                return AutomationInteropProvider.HostProviderFromHandle(_hwnd);
+                return null;
             }
+
+            return AutomationInteropProvider.HostProviderFromHandle(_hwnd);
         }
 
         internal virtual ProxySimple GetParent()
@@ -397,28 +391,19 @@ namespace MS.Internal.AutomationProxies
 
         #endregion
 
-        #region IRawElementProviderSimple
+        #region IRawElementProviderSimple and IRawElementProviderFragment
 
         // ------------------------------------------------------
         //
-        // Default implementation for the IRawElementProviderSimple.
-        // Maps the UIAutomation methods to ProxySimple methods.
+        // Public implicit implementations for flattened COM interfaces.
+        // A single public method satisfies the same-named method across
+        // all flattened interfaces (IRawElementProviderSimple,
+        // IRawElementProviderFragment, IRawElementProviderFragmentRoot, etc.)
         //
         // ------------------------------------------------------
-
-        ProviderOptions IRawElementProviderSimple.get_ProviderOptions()
-        {
-            return ProviderOptions;
-        }
-
-        // Return the context associated with this element
-        IRawElementProviderSimple IRawElementProviderSimple.get_HostRawElementProvider()
-        {
-            return HostRawElementProvider;
-        }
 
         // Request the closest rectangle encompassing this element
-        unsafe int IRawElementProviderFragment.get_BoundingRectangle(void* retVal)
+        public virtual unsafe int get_BoundingRectangle(void* retVal)
         {
             // Spec says that if an element is offscreen, we have the option of letting
             // the rect pass through or returning Rect.Empty; here, we intentionally
@@ -446,7 +431,7 @@ namespace MS.Internal.AutomationProxies
 
         // Request to return the element in the specified direction
         // ProxySimple object are leaf so it returns null except for the parent
-        IRawElementProviderFragment IRawElementProviderFragment.Navigate(NavigateDirection direction)
+        public virtual IRawElementProviderFragment Navigate(NavigateDirection direction)
         {
             System.Diagnostics.Debug.Assert(_parent != null, "Navigate: Leaf element does not have parent");
             switch (direction)
@@ -474,7 +459,7 @@ namespace MS.Internal.AutomationProxies
         // NOTE: The implementation below is correct one.
         //       DO NOT CHANGE IT, since things will break
         //       There can be only 1 ROOT for each constellation                                   
-        IRawElementProviderFragmentRoot IRawElementProviderFragment.get_FragmentRoot()
+        public virtual IRawElementProviderFragmentRoot get_FragmentRoot()
         {
             // Traverse up the parents until you find a node with no parents, this is the root
             ProxySimple walk = this;
@@ -488,7 +473,7 @@ namespace MS.Internal.AutomationProxies
         }
 
         // Returns the Run Time Id, an array of ints as the concatenation of IDs.
-        unsafe int IRawElementProviderFragment.GetRuntimeId(nint* retVal)
+        public virtual unsafe int GetRuntimeId(nint* retVal)
         {
             //ProxySimple.GetRuntimeId ();
             int[] runtimeId = GetRuntimeId();
@@ -498,7 +483,7 @@ namespace MS.Internal.AutomationProxies
         }
 
         // Returns a pattern interface if supported.
-        unsafe int IRawElementProviderSimple.GetPatternProvider(int patternId, nint* retVal)
+        public virtual unsafe int GetPatternProvider(int patternId, nint* retVal)
         {
             AutomationPattern iid = AutomationPattern.LookupById(patternId);
             object result = GetPatternProvider(iid);
@@ -512,7 +497,7 @@ namespace MS.Internal.AutomationProxies
         // This routine splits properties per pattern and calls the appropriate routine
         // within a pattern.
         // A default implementation is provided for some properties
-        unsafe int IRawElementProviderSimple.GetPropertyValue(int propertyId, void* retVal)
+        public virtual unsafe int GetPropertyValue(int propertyId, void* retVal)
         {
             AutomationProperty idProp = AutomationProperty.LookupById(propertyId);
             object result = GetElementProperty(idProp);
@@ -525,7 +510,7 @@ namespace MS.Internal.AutomationProxies
         // this should return an array of those fragments.
         //
         // If this UI does not host other UI, it may return null.
-        unsafe int IRawElementProviderFragment.GetEmbeddedFragmentRoots(nint* retVal)
+        public virtual unsafe int GetEmbeddedFragmentRoots(nint* retVal)
         {
             ProxySimple[] roots = GetEmbeddedFragmentRoots();
             if (retVal != null)
@@ -568,7 +553,7 @@ namespace MS.Internal.AutomationProxies
             throw new InvalidOperationException(SR.SetFocusFailed);
         }
 
-        #endregion
+        #endregion IRawElementProviderSimple and IRawElementProviderFragment
 
         //------------------------------------------------------
         //

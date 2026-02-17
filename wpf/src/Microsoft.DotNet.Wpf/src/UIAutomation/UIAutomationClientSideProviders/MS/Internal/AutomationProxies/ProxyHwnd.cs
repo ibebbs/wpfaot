@@ -286,7 +286,7 @@ namespace MS.Internal.AutomationProxies
         //
         // ------------------------------------------------------
         // Advises event sinks that an event has been added.
-        unsafe int IRawElementProviderAdviseEvents.AdviseEventAdded(int eventIdAsInt, nint propertiesSafeArray)
+        public virtual unsafe int AdviseEventAdded(int eventIdAsInt, nint propertiesSafeArray)
         {
             AutomationEvent eventId = AutomationEvent.LookupById(eventIdAsInt);
             AutomationProperty [] properties = null;
@@ -306,7 +306,7 @@ namespace MS.Internal.AutomationProxies
         }
 
         // Advises event sinks that an event has been removed.
-        unsafe int IRawElementProviderAdviseEvents.AdviseEventRemoved(int eventIdAsInt, nint propertiesSafeArray)
+        public virtual unsafe int AdviseEventRemoved(int eventIdAsInt, nint propertiesSafeArray)
         {
             AutomationEvent eventId = AutomationEvent.LookupById(eventIdAsInt);
             AutomationProperty [] properties = null;

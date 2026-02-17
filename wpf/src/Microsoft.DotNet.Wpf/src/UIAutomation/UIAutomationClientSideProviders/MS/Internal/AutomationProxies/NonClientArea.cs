@@ -289,12 +289,9 @@ namespace MS.Internal.AutomationProxies
 
         #endregion Public Methods
 
-        internal override ProviderOptions ProviderOptions
+        public override ProviderOptions get_ProviderOptions()
         {
-            get
-            {
-                return base.ProviderOptions | ProviderOptions.NonClientAreaProvider;
-            }
+            return base.get_ProviderOptions() | ProviderOptions.NonClientAreaProvider;
         }
 
 

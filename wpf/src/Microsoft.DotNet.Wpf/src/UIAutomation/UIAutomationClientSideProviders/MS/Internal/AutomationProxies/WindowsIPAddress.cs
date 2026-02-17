@@ -97,7 +97,7 @@ namespace MS.Internal.AutomationProxies
 
         #region IRawElementProviderHwndOverride
 
-        IRawElementProviderSimple IRawElementProviderHwndOverride.GetOverrideProviderForHwnd (IntPtr hwnd)
+        public IRawElementProviderSimple GetOverrideProviderForHwnd (IntPtr hwnd)
         {
             // Find location of passed in hwnd under the parent
             int index = GetIndexOfChildWindow (hwnd);
@@ -307,12 +307,9 @@ namespace MS.Internal.AutomationProxies
 
         #region ProxySimple Interface
 
-        internal override ProviderOptions ProviderOptions
+        public override ProviderOptions get_ProviderOptions()
         {
-            get
-            {
-                return base.ProviderOptions | ProviderOptions.OverrideProvider;
-            }
+            return base.get_ProviderOptions() | ProviderOptions.OverrideProvider;
         }
 
         // Returns a pattern interface if supported.

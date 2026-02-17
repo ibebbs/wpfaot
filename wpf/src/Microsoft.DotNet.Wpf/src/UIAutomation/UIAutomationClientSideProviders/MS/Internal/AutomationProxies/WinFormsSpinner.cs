@@ -298,7 +298,7 @@ namespace MS.Internal.AutomationProxies
 
         #region IRawElementProviderHwndOverride
 
-        IRawElementProviderSimple IRawElementProviderHwndOverride.GetOverrideProviderForHwnd(IntPtr hwnd)
+        public IRawElementProviderSimple GetOverrideProviderForHwnd(IntPtr hwnd)
         {
             // The Edit hwnd in the spinner is not a Logical Element
             // returns the full spinner on the request to get a provider for the edit
@@ -469,12 +469,9 @@ namespace MS.Internal.AutomationProxies
             //
             //------------------------------------------------------
 
-            internal override ProviderOptions ProviderOptions
+            public override ProviderOptions get_ProviderOptions()
             {
-                get
-                {
-                    return base.ProviderOptions | ProviderOptions.OverrideProvider;
-                }
+                return base.get_ProviderOptions() | ProviderOptions.OverrideProvider;
             }
         }
 

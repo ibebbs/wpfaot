@@ -170,7 +170,7 @@ namespace MS.Internal.Automation
                         // if we get back something that is different than what we started with and its not null
                         // use that instead.  This is here to get the subset link in the listview but could be usefull
                         // for listview subitems as well.
-                        IRawElementProviderSimple realFocus = fragment.GetFocus();
+                        IRawElementProviderSimple realFocus = (IRawElementProviderSimple)(object)fragment.GetFocus();
                         if(realFocus != null && !Object.ReferenceEquals(realFocus, provider))
                         {
                             provider = realFocus;

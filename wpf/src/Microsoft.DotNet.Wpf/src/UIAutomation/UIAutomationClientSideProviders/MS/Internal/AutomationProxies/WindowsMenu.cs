@@ -1195,15 +1195,12 @@ namespace MS.Internal.AutomationProxies
 
             #region ProxySimple Interface
 
-            internal override ProviderOptions ProviderOptions
+            public override ProviderOptions get_ProviderOptions()
             {
-                get
-                {
                     // Use ProviderOwnsSetFocus to take complete control of set focus,
                     // don't use UIA's default behavior, which would call SetFocus on,
                     // the HWND and cause it to collapse.
-                    return base.ProviderOptions | ProviderOptions.ProviderOwnsSetFocus;
-                }
+                    return base.get_ProviderOptions() | ProviderOptions.ProviderOwnsSetFocus;
             }
 
             // Returns a pattern interface if supported.
@@ -2853,14 +2850,11 @@ namespace MS.Internal.AutomationProxies
 
             #region ProxySimple Interface
 
-            internal override IRawElementProviderSimple HostRawElementProvider
+            public override IRawElementProviderSimple get_HostRawElementProvider()
             {
-                get
-                {
-                    // Although we have the hwnd that contains this menu item that hwnd has been destroyed
-                    // but go ahead and use it for the fragment root so events can be scoped to it.
-                    return AutomationInteropProvider.HostProviderFromHandle(_hwndParent);
-                }
+                // Although we have the hwnd that contains this menu item that hwnd has been destroyed
+                // but go ahead and use it for the fragment root so events can be scoped to it.
+                return AutomationInteropProvider.HostProviderFromHandle(_hwndParent);
             }
 
             // This might be a good idea for RuntimeId for menu items (base, hwnd menubar, item) in general.

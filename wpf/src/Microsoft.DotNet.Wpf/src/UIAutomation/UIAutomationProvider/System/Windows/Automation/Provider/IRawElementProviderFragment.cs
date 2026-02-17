@@ -2,6 +2,10 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 // Description: Provider side interface for n-level UI
+// Phase 11/Stage 6: Does not inherit from IRawElementProviderSimple in C# because
+// (a) SYSLIB1230 cross-assembly base interface issue and (b) in native COM,
+// IRawElementProviderFragment : IUnknown (NOT : IRawElementProviderSimple).
+// UIA QueryInterfaces for each provider interface separately.
 
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
@@ -44,11 +48,15 @@ namespace System.Windows.Automation.Provider
     [GeneratedComInterface]
     [Guid("f7063da8-8359-439c-9297-bbc5299a7d87")]
 #if (NO_INTERNAL_COMPILE_BUG1080665)
-    internal partial interface IRawElementProviderFragment : IRawElementProviderSimple
+    internal unsafe partial interface IRawElementProviderFragment
 #else
-    public partial interface IRawElementProviderFragment : IRawElementProviderSimple
+    public unsafe partial interface IRawElementProviderFragment
 #endif
     {
+        // COM vtable slots 3-8 (after IUnknown slots 0-2).
+        // In native COM, IRawElementProviderFragment : IUnknown — it does NOT
+        // inherit from IRawElementProviderSimple. UIA QIs for each separately.
+
         /// <summary>
         /// Request to return the element in the specified direction
         /// </summary>
@@ -69,14 +77,14 @@ namespace System.Windows.Automation.Provider
         /// </remarks>
         /// Phase 11: [PreserveSig] with nint* for SAFEARRAY* return (AOT-safe).
         [PreserveSig]
-        unsafe int GetRuntimeId(nint* retVal);
+        int GetRuntimeId(nint* retVal);
 
         /// <summary>
         /// Return a bounding rectangle of this element, or Rect.Empty if this element is not visible
         /// </summary>
         /// Phase 11: [PreserveSig] with void* for Rect return (AOT-safe, Rect can't be auto-marshalled).
         [PreserveSig]
-        unsafe int get_BoundingRectangle(void* retVal);
+        int get_BoundingRectangle(void* retVal);
 
         /// <summary>
         /// If this UI is capable of hosting other UI that also supports UIAutomation, and
@@ -87,7 +95,7 @@ namespace System.Windows.Automation.Provider
         /// </summary>
         /// Phase 11: [PreserveSig] with nint* for SAFEARRAY* return (AOT-safe).
         [PreserveSig]
-        unsafe int GetEmbeddedFragmentRoots(nint* retVal);
+        int GetEmbeddedFragmentRoots(nint* retVal);
         
         /// <summary>
         /// Request that focus is set to this item.

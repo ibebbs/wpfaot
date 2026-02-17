@@ -27,6 +27,8 @@ namespace MS.Internal.AutomationProxies
     // inherits from MarshalByRefObject so we can pass a reference to this object across process boundaries
     // when it is used in a server-side provider.
     internal class MsaaNativeProvider : MarshalByRefObject,
+        IRawElementProviderSimple,
+        IRawElementProviderFragment,
         IRawElementProviderFragmentRoot,
         IRawElementProviderAdviseEvents,
         IInvokeProvider,
@@ -215,7 +217,7 @@ namespace MS.Internal.AutomationProxies
 
         #region IRawElementProviderFragmentRoot
 
-        IRawElementProviderFragment IRawElementProviderFragmentRoot.ElementProviderFromPoint( double x, double y )
+        public IRawElementProviderFragment ElementProviderFromPoint( double x, double y )
         {
             //Debug.WriteLine(string.Format(CultureInfo.CurrentCulture, "{0} IRawElementProviderFragmentRoot.ElementProviderFromPoint ({1},{2})", this, x, y));
 
@@ -228,7 +230,7 @@ namespace MS.Internal.AutomationProxies
             return DescendantFromPoint((int)x, (int)y, false);
         }
 
-        IRawElementProviderFragment IRawElementProviderFragmentRoot.GetFocus()
+        public IRawElementProviderFragment GetFocus()
         {
             //Debug.WriteLine(string.Format(CultureInfo.CurrentCulture, "{0} IRawElementProviderFragmentRoot.GetFocus", this));
 
@@ -263,7 +265,7 @@ namespace MS.Internal.AutomationProxies
 
         #region IRawElementProviderAdviseEvents Members
 
-        unsafe int IRawElementProviderAdviseEvents.AdviseEventAdded(int eventIdAsInt, nint propertiesSafeArray)
+        public unsafe int AdviseEventAdded(int eventIdAsInt, nint propertiesSafeArray)
         {
             AutomationEvent eventId = AutomationEvent.LookupById(eventIdAsInt);
             AutomationProperty [] properties = null;
@@ -283,7 +285,7 @@ namespace MS.Internal.AutomationProxies
             return 0; // S_OK
         }
 
-        unsafe int IRawElementProviderAdviseEvents.AdviseEventRemoved(int eventIdAsInt, nint propertiesSafeArray)
+        public unsafe int AdviseEventRemoved(int eventIdAsInt, nint propertiesSafeArray)
         {
             AutomationEvent eventId = AutomationEvent.LookupById(eventIdAsInt);
             AutomationProperty [] properties = null;
@@ -313,7 +315,7 @@ namespace MS.Internal.AutomationProxies
 
         #region IRawElementProviderFragment
 
-        IRawElementProviderFragment IRawElementProviderFragment.Navigate(NavigateDirection direction)
+        public IRawElementProviderFragment Navigate(NavigateDirection direction)
         {
             //Debug.WriteLine(string.Format(CultureInfo.CurrentCulture, "{0} IRawElementProviderFragment.Navigate {1}", this, direction));
 
@@ -349,7 +351,7 @@ namespace MS.Internal.AutomationProxies
             return rval;
         }
 
-        unsafe int IRawElementProviderFragment.GetRuntimeId(nint* retVal)
+        public unsafe int GetRuntimeId(nint* retVal)
         {
             int[] rval = ComputeRuntimeId();
             if (retVal != null)
@@ -418,7 +420,7 @@ namespace MS.Internal.AutomationProxies
             return rval;
         }
 
-        unsafe int IRawElementProviderFragment.get_BoundingRectangle(void* retVal)
+        public unsafe int get_BoundingRectangle(void* retVal)
         {
             Rect rc = ComputeBoundingRectangle();
             if (retVal != null)
@@ -472,7 +474,7 @@ namespace MS.Internal.AutomationProxies
             return rc;
         }
 
-        unsafe int IRawElementProviderFragment.GetEmbeddedFragmentRoots(nint* retVal)
+        public unsafe int GetEmbeddedFragmentRoots(nint* retVal)
         {
             //Debug.WriteLine.WriteLine(string.Format(CultureInfo.CurrentCulture, "{0} IRawElementProviderFragment.GetEmbeddedFragmentRoots", this));
 
@@ -482,7 +484,7 @@ namespace MS.Internal.AutomationProxies
             return 0; // S_OK
         }
 
-        void IRawElementProviderFragment.SetFocus()
+        public void SetFocus()
         {
             //Debug.WriteLine.WriteLine(string.Format(CultureInfo.CurrentCulture, "{0} IRawElementProviderFragment.SetFocus", this));
 
@@ -492,7 +494,7 @@ namespace MS.Internal.AutomationProxies
             _acc.SetFocus();
         }
 
-        IRawElementProviderFragmentRoot IRawElementProviderFragment.get_FragmentRoot()
+        public IRawElementProviderFragmentRoot get_FragmentRoot()
         {
             //Debug.WriteLine.WriteLine(string.Format(CultureInfo.CurrentCulture, "{0} IRawElementProviderFragment.FragmentRoot", this));
 
@@ -509,12 +511,12 @@ namespace MS.Internal.AutomationProxies
  
         #region Interface IRawElementProviderSimple
 
-        ProviderOptions IRawElementProviderSimple.get_ProviderOptions()
+        public ProviderOptions get_ProviderOptions()
         {
             return ProviderOptions.ClientSideProvider;
         }
 
-        unsafe int IRawElementProviderSimple.GetPatternProvider(int patternId, nint* retVal)
+        public unsafe int GetPatternProvider(int patternId, nint* retVal)
         {
             AutomationPattern pattern = AutomationPattern.LookupById(patternId);
             //Debug.WriteLine.WriteLine(string.Format(CultureInfo.CurrentCulture, "{0} IRawElementProviderSimple.GetPatternProvider {1}", this, pattern));
@@ -526,7 +528,7 @@ namespace MS.Internal.AutomationProxies
             return 0; // S_OK
         }
 
-        unsafe int IRawElementProviderSimple.GetPropertyValue(int propertyId, void* retVal)
+        public unsafe int GetPropertyValue(int propertyId, void* retVal)
         {
             AutomationProperty idProp = AutomationProperty.LookupById(propertyId);
             //Debug.WriteLine.WriteLine(string.Format(CultureInfo.CurrentCulture, "{0} IRawElementProviderSimple.GetPropertyValue {1}", this, idProp));
@@ -537,7 +539,7 @@ namespace MS.Internal.AutomationProxies
             return 0; // S_OK
         }
 
-        IRawElementProviderSimple IRawElementProviderSimple.get_HostRawElementProvider()
+        public IRawElementProviderSimple get_HostRawElementProvider()
         {
             //Debug.WriteLine.WriteLine(string.Format(CultureInfo.CurrentCulture, "{0} IRawElementProviderSimple.HostRawElementProvider", this));
 

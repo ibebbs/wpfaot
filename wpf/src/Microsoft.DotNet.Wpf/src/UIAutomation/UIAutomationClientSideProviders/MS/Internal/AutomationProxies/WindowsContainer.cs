@@ -90,7 +90,7 @@ namespace MS.Internal.AutomationProxies
         //------------------------------------------------------
         #region IRawElementProviderHwndOverride Interface
 
-        IRawElementProviderSimple IRawElementProviderHwndOverride.GetOverrideProviderForHwnd(IntPtr hwnd)
+        public IRawElementProviderSimple GetOverrideProviderForHwnd(IntPtr hwnd)
         {
             // return the appropriate placeholder for the given hwnd...
             // loop over all the tabs to find it.

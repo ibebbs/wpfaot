@@ -374,7 +374,7 @@ namespace MS.Internal.AutomationProxies
                     // fire the event
                     StructureChangedEventArgs eventArgs = new StructureChangedEventArgs(type, runtimeId);
                     //Debug.WriteLine(string.Format(CultureInfo.CurrentCulture, "Firing structure change event for {0}", hwnd), "NativeMsaaProxy");
-                    AutomationInteropProvider.RaiseStructureChangedEvent(srcElement, eventArgs);
+                    AutomationInteropProvider.RaiseStructureChangedEvent((IRawElementProviderSimple)(object)srcElement, eventArgs);
                 }
             }
         }

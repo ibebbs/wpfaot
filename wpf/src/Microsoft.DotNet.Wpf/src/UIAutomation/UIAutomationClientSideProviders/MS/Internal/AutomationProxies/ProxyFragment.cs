@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 // Description: Base class for all the Win32 and office Controls.
@@ -117,7 +117,7 @@ namespace MS.Internal.AutomationProxies
         #region IRawElementProviderFragmentRoot Interface
         // NOTE: This method should only be called (by Proxy or/and UIAutomation) on Proxies of type
         //       ProxyHwnd. Anything else indicates a problem
-        IRawElementProviderFragment IRawElementProviderFragmentRoot.ElementProviderFromPoint (double x, double y)
+        public virtual IRawElementProviderFragment ElementProviderFromPoint (double x, double y)
         {
             System.Diagnostics.Debug.Assert(this is ProxyHwnd,  "Invalid method called ElementProviderFromPoint");
 
@@ -130,12 +130,14 @@ namespace MS.Internal.AutomationProxies
             return GetFocus ();
         }
 
+
+
         #endregion
 
         #region IRawElementProviderFragment Interface
 
         // Request to return the element in the specified direction
-        IRawElementProviderFragment IRawElementProviderFragment.Navigate(NavigateDirection direction)
+        public override IRawElementProviderFragment Navigate(NavigateDirection direction)
         {
             switch (direction)
             {

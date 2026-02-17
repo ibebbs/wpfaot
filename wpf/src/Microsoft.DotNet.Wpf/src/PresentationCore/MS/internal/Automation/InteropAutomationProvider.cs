@@ -10,7 +10,7 @@ using System.Runtime.InteropServices.Marshalling;
 namespace MS.Internal.Automation
 {
     [GeneratedComClass]
-    internal partial class InteropAutomationProvider: IRawElementProviderFragmentRoot
+    internal partial class InteropAutomationProvider: IRawElementProviderSimple, IRawElementProviderFragment, IRawElementProviderFragmentRoot
     {
         #region Constructors
 
@@ -28,20 +28,20 @@ namespace MS.Internal.Automation
         #region IRawElementProviderSimple
         
         ///
-        ProviderOptions IRawElementProviderSimple.get_ProviderOptions()
+        public ProviderOptions get_ProviderOptions()
         {
             return ProviderOptions.ServerSideProvider | ProviderOptions.OverrideProvider;
         }
 
         /// Phase 11: [PreserveSig] with nint* for IUnknown** (AOT-safe).
-        unsafe int IRawElementProviderSimple.GetPatternProvider(int patternId, nint* retVal)
+        public unsafe int GetPatternProvider(int patternId, nint* retVal)
         {
             *retVal = 0; // null - no patterns supported
             return 0; // S_OK
         }
 
         /// Phase 11: [PreserveSig] with void* for VARIANT* (AOT-safe).
-        unsafe int IRawElementProviderSimple.GetPropertyValue(int propertyId, void* retVal)
+        public unsafe int GetPropertyValue(int propertyId, void* retVal)
         {
             // Write VT_EMPTY VARIANT
             if (retVal != null)
@@ -52,7 +52,7 @@ namespace MS.Internal.Automation
             return 0; // S_OK
         }
 
-        IRawElementProviderSimple IRawElementProviderSimple.get_HostRawElementProvider()
+        public IRawElementProviderSimple get_HostRawElementProvider()
         {
             return AutomationInteropProvider.HostProviderFromHandle(_wrapper.Handle);
         }
@@ -61,7 +61,7 @@ namespace MS.Internal.Automation
 
         #region IRawElementProviderFragment
 
-        IRawElementProviderFragment IRawElementProviderFragment.Navigate(NavigateDirection direction)
+        public IRawElementProviderFragment Navigate(NavigateDirection direction)
         {
             if (direction == NavigateDirection.Parent)
             {
@@ -72,14 +72,14 @@ namespace MS.Internal.Automation
         }
 
         /// Phase 11: [PreserveSig] with nint* for SAFEARRAY* return (AOT-safe).
-        unsafe int IRawElementProviderFragment.GetRuntimeId(nint* retVal)
+        public unsafe int GetRuntimeId(nint* retVal)
         {
             *retVal = 0; // null
             return 0; // S_OK
         }
 
         /// Phase 11: [PreserveSig] with void* for Rect return (AOT-safe).
-        unsafe int IRawElementProviderFragment.get_BoundingRectangle(void* retVal)
+        public unsafe int get_BoundingRectangle(void* retVal)
         {
             // Write Rect.Empty (all zeros)
             if (retVal != null)
@@ -94,20 +94,20 @@ namespace MS.Internal.Automation
         }
 
         /// Phase 11: [PreserveSig] with nint* for SAFEARRAY* return (AOT-safe).
-        unsafe int IRawElementProviderFragment.GetEmbeddedFragmentRoots(nint* retVal)
+        public unsafe int GetEmbeddedFragmentRoots(nint* retVal)
         {
             *retVal = 0; // null
             return 0; // S_OK
         }
 
         ///        
-        void IRawElementProviderFragment.SetFocus()
+        public void SetFocus()
         {
             throw new NotSupportedException();
         }
 
         ///
-        IRawElementProviderFragmentRoot IRawElementProviderFragment.get_FragmentRoot()
+        public IRawElementProviderFragmentRoot get_FragmentRoot()
         {
             return null;
         }
@@ -117,13 +117,13 @@ namespace MS.Internal.Automation
         #region IRawElementProviderFragmentRoot
 
         ///
-        IRawElementProviderFragment IRawElementProviderFragmentRoot.ElementProviderFromPoint( double x, double y )
+        public IRawElementProviderFragment ElementProviderFromPoint( double x, double y )
         {
             return null;
         }
 
         ///
-        IRawElementProviderFragment IRawElementProviderFragmentRoot.GetFocus()
+        public IRawElementProviderFragment GetFocus()
         {
             return null;
         }

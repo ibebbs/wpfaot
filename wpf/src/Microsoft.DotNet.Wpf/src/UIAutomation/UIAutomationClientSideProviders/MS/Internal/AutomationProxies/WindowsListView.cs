@@ -1170,7 +1170,7 @@ namespace MS.Internal.AutomationProxies
             // only returns the part of the RuntimeId for the subtree this provider is handling.  When returning
             // RuntimeId for an event the entire RuntimeId is required so use MakeRuntimeId().
             StructureChangedEventArgs change = new StructureChangedEventArgs( StructureChangeType.ChildrenInvalidated, ( (WindowsListView)wlv ).MakeRuntimeId() );
-            AutomationInteropProvider.RaiseStructureChangedEvent(wlv, change);
+            AutomationInteropProvider.RaiseStructureChangedEvent((IRawElementProviderSimple)(object)wlv, change);
         }
 
         // get listview item count

@@ -282,7 +282,7 @@ namespace MS.Internal.AutomationProxies
         //  Interface IRawElementProviderHwndOverride
         //
         //------------------------------------------------------
-        IRawElementProviderSimple IRawElementProviderHwndOverride.GetOverrideProviderForHwnd(IntPtr hwnd)
+        public IRawElementProviderSimple GetOverrideProviderForHwnd(IntPtr hwnd)
         {
             // return the appropriate placeholder for the given hwnd...
             // loop over all the band to find it.
@@ -630,12 +630,9 @@ namespace MS.Internal.AutomationProxies
 
             #region ProxySimple Interface
 
-            internal override ProviderOptions ProviderOptions
+            public override ProviderOptions get_ProviderOptions()
             {
-                get
-                {
-                    return base.ProviderOptions | ProviderOptions.OverrideProvider;
-                }
+                return base.get_ProviderOptions() | ProviderOptions.OverrideProvider;
             }
 
             // Returns a pattern interface if supported.
