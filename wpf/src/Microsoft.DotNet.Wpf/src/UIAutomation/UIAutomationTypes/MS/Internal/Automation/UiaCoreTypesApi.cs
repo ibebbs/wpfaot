@@ -2,6 +2,10 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 // Description: Imports from unmanaged UiaCore DLL
+// Phase 11/Stage 5: Converted from [DllImport] to [LibraryImport] for AOT compatibility.
+// UiaGetReservedNotSupportedValue and UiaGetReservedMixedAttributeValue return IUnknown
+// sentinel pointers that are only used for reference equality — they are never QI'd or
+// invoked through COM. We receive them as raw IntPtr and wrap in a managed sentinel object.
 
 
 using System;
@@ -11,7 +15,7 @@ using MS.Win32;
 
 namespace MS.Internal.Automation
 {
-    internal static class UiaCoreTypesApi
+    internal static partial class UiaCoreTypesApi
     {
         //------------------------------------------------------
         //
@@ -55,16 +59,16 @@ namespace MS.Internal.Automation
 
         internal static object UiaGetReservedNotSupportedValue()
         {
-            object notSupportedValue;
-            CheckError(RawUiaGetReservedNotSupportedValue(out notSupportedValue));
-            return notSupportedValue;
+            nint pUnk;
+            CheckError(RawUiaGetReservedNotSupportedValue(out pUnk));
+            return new NativeIUnknownSentinel(pUnk);
         }
 
         internal static object UiaGetReservedMixedAttributeValue()
         {
-            object mixedAttributeValue;
-            CheckError(RawUiaGetReservedMixedAttributeValue(out mixedAttributeValue));
-            return mixedAttributeValue;
+            nint pUnk;
+            CheckError(RawUiaGetReservedMixedAttributeValue(out pUnk));
+            return new NativeIUnknownSentinel(pUnk);
         }
 
         internal static bool SupportsWin7Identifiers()
@@ -85,7 +89,7 @@ namespace MS.Internal.Automation
 
         //------------------------------------------------------
         //
-        //  Private Methods
+        //  Private Methods / Types
         //
         //------------------------------------------------------
 
@@ -102,14 +106,28 @@ namespace MS.Internal.Automation
             Marshal.ThrowExceptionForHR(hr, (IntPtr)(-1));
         }
 
-        [DllImport(DllImport.UIAutomationCore, EntryPoint = "UiaLookupId", CharSet = CharSet.Unicode)]
-        private static extern int RawUiaLookupId(AutomationIdType type, ref Guid guid);
+        /// <summary>
+        /// Wraps a native IUnknown pointer as a managed sentinel object.
+        /// Used for UIA reserved values (NotSupported, MixedAttribute) which are
+        /// only compared by reference identity — never invoked through COM.
+        /// The pointer is not Release'd because these are process-lifetime singletons
+        /// owned by UIAutomationCore.dll.
+        /// </summary>
+        private sealed class NativeIUnknownSentinel
+        {
+            internal readonly nint Pointer;
+            internal NativeIUnknownSentinel(nint punk) => Pointer = punk;
+            public override string ToString() => $"GitUIA Sentinel 0x{Pointer:X}";
+        }
 
-        [DllImport(DllImport.UIAutomationCore, EntryPoint = "UiaGetReservedNotSupportedValue", CharSet = CharSet.Unicode)]
-        private static extern int RawUiaGetReservedNotSupportedValue([MarshalAs(UnmanagedType.IUnknown)] out object notSupportedValue);
+        [LibraryImport(DllImport.UIAutomationCore, EntryPoint = "UiaLookupId")]
+        private static partial int RawUiaLookupId(AutomationIdType type, ref Guid guid);
 
-        [DllImport(DllImport.UIAutomationCore, EntryPoint = "UiaGetReservedMixedAttributeValue", CharSet = CharSet.Unicode)]
-        private static extern int RawUiaGetReservedMixedAttributeValue([MarshalAs(UnmanagedType.IUnknown)] out object mixedAttributeValue);
+        [LibraryImport(DllImport.UIAutomationCore, EntryPoint = "UiaGetReservedNotSupportedValue")]
+        private static partial int RawUiaGetReservedNotSupportedValue(out nint notSupportedValue);
+
+        [LibraryImport(DllImport.UIAutomationCore, EntryPoint = "UiaGetReservedMixedAttributeValue")]
+        private static partial int RawUiaGetReservedMixedAttributeValue(out nint mixedAttributeValue);
 
         #endregion Private Methods
 

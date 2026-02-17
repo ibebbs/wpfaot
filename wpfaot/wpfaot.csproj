@@ -61,7 +61,9 @@
     <RuntimeHostConfigurationOption Include="System.Windows.Features.Printing" Value="false" Trim="true" />
     <RuntimeHostConfigurationOption Include="System.Windows.Features.DragDrop" Value="false" Trim="true" />
     <RuntimeHostConfigurationOption Include="System.Windows.Features.TextServices" Value="false" Trim="true" />
-    <RuntimeHostConfigurationOption Include="System.Windows.Features.Accessibility" Value="false" Trim="true" />
+    <!-- Phase 11: Accessibility enabled — UIA provider interfaces use [GeneratedComInterface] and
+         implementation classes use [GeneratedComClass] for AOT-safe COM interop. -->
+    <RuntimeHostConfigurationOption Include="System.Windows.Features.Accessibility" Value="true" Trim="true" />
   </ItemGroup>
 
   <!-- Use locally built WPF fork. Build WPF first: wpf\build.cmd -configuration Release -platform x64 -pack (requires VS 2022 + wpf.vsconfig).
