@@ -15,6 +15,7 @@ This document describes a step-by-step plan to make the WPF fork in `wpf/` publi
 - **WPF fork**: Changes are made in `wpf/` (fork of dotnet/wpf). The app in `wpfaot/` references these assemblies via `ProjectReference` to `wpf/.../PresentationFramework.csproj`. **Any diagnostic logging added to the WPF fork** (e.g. render-path, AOT) **is recorded in this plan** in Â§6.4 (files and line numbers) and in the relevant phase records.
 - **Client app**: The `wpfaot` app may be changed (e.g. avoid certain features, pre-register types, or use AOT-safe APIs) if that unblocks or simplifies making WPF AOT-compatible.
 - **Never retarget wpfaot to work around build failures**: The sample app `wpfaot` must remain targeting .NET (e.g. `net10.0-windows` or `net11.0-windows`) for the AOT publish path. Do **not** retarget `wpfaot` to .NET Framework to resolve a build failure. Build failures are critical indicators of progress; address the underlying issue in the WPF fork, tooling, or plan instead. If you encounter a critical issue you cannot address or are unsure how to proceed, **stop processing** and ask the user for clarification rather than working around it (e.g. by retargeting the app).
+- **Isolate `wpf/` commits**: Changes inside the `wpf/` directory **must** be committed separately from changes to any other files in the repository (e.g. `wpfaot/`, `scripts/`, `integration-guide.md`, `ReadMe.md`, plan files, etc.). This is required so that `wpf/`-only commits can be cherry-picked back to the upstream fork at [`ibebbs/wpf`](https://github.com/ibebbs/wpf/tree/feature/native-aot). A single commit must never mix `wpf/` changes with changes outside `wpf/`.
 
 ---
 
@@ -789,11 +790,11 @@ Currently, automation is doubly guarded: by `WpfFeatureSwitches.IsAccessibilityS
 
 | Field | Value |
 |-------|--------|
-| **Status** | In progress — Stage 2 complete, Stages 3-6 remaining |
+| **Status** | In progress — Stage 4 complete, Stages 5-6 remaining |
 | **Date completed** | |
-| **What was done** | **Stage 1 (complete)**: Converted all 26 UIA provider interfaces to `[GeneratedComInterface]` across UIAutomationTypes (2 interfaces: `IRawElementProviderSimple`, `ITextRangeProvider`) and UIAutomationProvider (24 interfaces: `IDockProvider`, `IExpandCollapseProvider`, `IGridItemProvider`, `IGridProvider`, `IInvokeProvider`, `IItemContainerProvider`, `IMultipleViewProvider`, `IRangeValueProvider`, `IRawElementProviderAdviseEvents`, `IRawElementProviderFragment`, `IRawElementProviderFragmentRoot`, `IRawElementProviderHwndOverride`, `IScrollItemProvider`, `IScrollProvider`, `ISelectionItemProvider`, `ISelectionProvider`, `ISynchronizedInputProvider`, `ITableItemProvider`, `ITableProvider`, `ITextProvider`, `IToggleProvider`, `ITransformProvider`, `IValueProvider`, `IVirtualizedItemProvider`, `IWindowProvider`). Each interface was made `partial`, had `[ComVisible]`/`[InterfaceType]` replaced with `[GeneratedComInterface]`/`[Guid]`, and had all properties converted to explicit getter methods (`get_PropertyName()`). Interfaces with `string` parameters received `StringMarshalling = StringMarshalling.Custom, StringMarshallingCustomType = typeof(BStrStringMarshaller)` (`IMultipleViewProvider`, `IValueProvider`, `ITextProvider`, `ITextRangeProvider`). Interfaces with `object` (VARIANT) parameters were converted to `[PreserveSig]` methods with `void*` pointers (`IRawElementProviderSimple.GetPatternProvider`/`GetPropertyValue`, `ITextRangeProvider.FindAttribute`/`GetAttributeValue`, `IItemContainerProvider.FindItemByProperty`). Interfaces with array returns were converted to `[PreserveSig]` methods with `nint*` for SAFEARRAY (`ISelectionProvider.GetSelection`, `ITableProvider.GetColumnHeaders`/`GetRowHeaders`, `ITableItemProvider.GetColumnHeaderItems`/`GetRowHeaderItems`, `IMultipleViewProvider.GetSupportedViews`, `IRawElementProviderFragment.GetRuntimeId`/`GetEmbeddedFragmentRoots`, `ITextProvider.GetSelection`/`GetVisibleRanges`, `ITextRangeProvider.GetBoundingRectangles`/`GetChildren`, `IRawElementProviderAdviseEvents.AdviseEventAdded`/`AdviseEventRemoved`). `IRawElementProviderFragment.get_BoundingRectangle` was converted to `[PreserveSig]` with `void*` (Rect can't be auto-marshalled). `ITextProvider.RangeFromPoint` was converted to take `double x, double y` instead of `Point` (Point can't be auto-marshalled). `IRawElementProviderFragmentRoot` was marked `unsafe partial` to support generated code with pointers from base interfaces. Ref assemblies were updated to use `[ComImport]` + `[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]` + `[Guid]` instead of `[GeneratedComInterface]` (avoiding COM source generation in ref projects while preserving the API surface). Project files updated: `AllowUnsafeBlocks=true` and warning suppressions (`CS3016`, `CS3001`, `CA2256`) added to `UIAutomationTypes.csproj` and `UIAutomationProvider.csproj`; `RunRefApiCompat=false` set for both (ref deliberately uses different COM attributes than impl). **Build infrastructure fix**: Fixed `ApiCompat.targets` path from `netcoreapp2.1` to `net9.0` to match actual `Microsoft.DotNet.ApiCompat` 9.0.0-beta.24053.1 package layout — ApiCompat now runs correctly for all projects. Regenerated Net48 ApiCompat baselines for `UIAutomationProvider-ref` (240 intentional differences from property-to-method conversions) and `UIAutomationTypes-ref` (unchanged, 4 pre-existing). Both UIAutomationTypes and UIAutomationProvider compile successfully with all ApiCompat checks enabled. **Stage 2 (complete)**: Added `[GeneratedComClass]` to all UIA implementation classes across five assemblies (108 files changed, 3699 insertions, 3260 deletions). **PresentationCore** (24 classes): `ElementProxy`, `InteropAutomationProvider`, and 22 pattern provider wrappers (`ToggleProviderWrapper`, `SelectionProviderWrapper`, `GridProviderWrapper`, `TableProviderWrapper`, `TextProviderWrapper`, `ValueProviderWrapper`, `RangeValueProviderWrapper`, `ScrollProviderWrapper`, `DockProviderWrapper`, `ExpandCollapseProviderWrapper`, `GridItemProviderWrapper`, `InvokeProviderWrapper`, `ItemContainerProviderWrapper`, `MultipleViewProviderWrapper`, `ScrollItemProviderWrapper`, `SelectionItemProviderWrapper`, `SynchronizedInputProviderWrapper`, `TableItemProviderWrapper`, `TextRangeProviderWrapper`, `TransformProviderWrapper`, `VirtualizedItemProviderWrapper`, `WindowProviderWrapper`) — all converted to `[GeneratedComClass] internal partial class`, with properties converted to getter methods and `[PreserveSig]` methods using raw pointers (`nint*`/`void*`) with manual SAFEARRAY/VARIANT marshaling. Created `SafeArrayHelper` utility class for SAFEARRAY creation (`CreateFromProviders`, `CreateFromObjects`, `CreateFromInts`, `CreateFromDoubles`) and VARIANT marshaling (`WriteVariant`, `ReadVariant`). **PresentationFramework** (~35 AutomationPeer files + `TextAdaptor` + `TextRangeAdaptor`): `CalendarAutomationPeer`, `DataGridAutomationPeer`, `DataGridCellItemAutomationPeer`, `DataGridColumnHeaderItemAutomationPeer`, `DataGridColumnHeadersPresenterAutomationPeer`, `DataGridItemAutomationPeer`, `DatePickerAutomationPeer`, `DateTimeAutomationPeer`, `ExpanderAutomationPeer`, `FlowDocumentReaderAutomationPeer`, `GridSplitterAutomationPeer`, `GridViewAutomationPeer`, `GridViewCellAutomationPeer`, `GridViewColumnHeaderAutomationPeer`, `ItemsControlAutomationPeer`, `ListBoxItemAutomationPeer`, `MenuItemAutomationPeer`, `PasswordBoxAutomationPeer`, `ProgressBarAutomationPeer`, `RadioButtonAutomationPeer`, `RangeBaseAutomationPeer`, `ScrollViewerAutomationPeer`, `SelectorAutomationPeer`, `SelectorItemAutomationPeer`, `TabControlAutomationPeer`, `TableAutomationPeer`, `TableCellAutomationPeer`, `TextBoxAutomationPeer`, `ToggleButtonAutomationPeer`, `TreeViewAutomationPeer`, `TreeViewDataItemAutomationPeer`, `TreeViewItemAutomationPeer`, `ComboBoxAutomationPeer`, `TextAdaptor`, `TextRangeAdaptor` — all explicit interface property implementations converted to getter methods, `[PreserveSig]` methods updated to use `SafeArrayHelper`. Created local `SafeArrayHelper.cs` (PresentationCore's is internal). Updated ref assembly (`PresentationFramework-ref.csproj`) and cycle-breaker stubs to use `out nint`/`nint` signatures (matching ref assembly convention). **UIAutomationClientSideProviders** (~25 proxy classes): `ProxySimple`, `ProxyHwnd`, `MsaaNativeProvider`, `EmptyElement`, and Windows proxy classes (`WindowsListView`, `WindowsListViewItem`, `WindowsListViewGroup`, `WindowsTreeView`, `WindowsTab`, `WindowsSpinner`, `WindowsComboBox`, `WindowsEditBox`, `WindowsEditBoxRange`, `WindowsButton`, `WindowsMenu`, `WindowsProgressbar`, `WindowsRichEdit`, `WindowsRichEditRange`, `WindowsScrollBar`, `WindowsSlider`, `WindowsStatusBar`, `WindowsSysHeader`, `WindowsToolbar`, `WindowsUpDown`, `WindowsIPAddress`, `WindowsListBox`, `WindowsCalendar`, `WindowsDateTimePicker`, etc.) — added `[GeneratedComClass]` where appropriate, converted properties to getter methods, updated `[PreserveSig]` methods. Created local `SafeArrayHelper.cs`. Updated `EventManager.cs` callers for `[PreserveSig]` signatures. **UIAutomationClient**: `HwndProxyElementProvider` — full conversion with `[GeneratedComClass]`, property-to-method renames, `[PreserveSig]` methods with `SafeArrayHelper` marshaling. `SelectionPatternProviderSideWrapper` — updated caller signatures. Created local `SafeArrayHelper.cs`. **Build infrastructure**: Changed `PlatformToolset` from `v145` to `v143` in `Wpf.Cpp.props` (available in VS 2025 Insiders). Fixed `PbtTfm` from `net6.0` to `net10.0` in `Pbt.props` for .NET Core builds. Updated `PresentationCore.csproj`, `PresentationFramework.csproj`, and `UIAutomationClient.csproj` to include `SafeArrayHelper.cs` and suppress expected warnings (`CA2256`, `SYSLIB1051`). All assemblies compile successfully (PresentationCore, PresentationFramework, UIAutomationClient, UIAutomationClientSideProviders). Verified `wpfaot` calculator app launches and runs correctly with rebuilt fork (accessibility still disabled). |
+| **What was done** | **Stage 1 (complete)**: Converted all 26 UIA provider interfaces to `[GeneratedComInterface]` across UIAutomationTypes (2 interfaces: `IRawElementProviderSimple`, `ITextRangeProvider`) and UIAutomationProvider (24 interfaces: `IDockProvider`, `IExpandCollapseProvider`, `IGridItemProvider`, `IGridProvider`, `IInvokeProvider`, `IItemContainerProvider`, `IMultipleViewProvider`, `IRangeValueProvider`, `IRawElementProviderAdviseEvents`, `IRawElementProviderFragment`, `IRawElementProviderFragmentRoot`, `IRawElementProviderHwndOverride`, `IScrollItemProvider`, `IScrollProvider`, `ISelectionItemProvider`, `ISelectionProvider`, `ISynchronizedInputProvider`, `ITableItemProvider`, `ITableProvider`, `ITextProvider`, `IToggleProvider`, `ITransformProvider`, `IValueProvider`, `IVirtualizedItemProvider`, `IWindowProvider`). Each interface was made `partial`, had `[ComVisible]`/`[InterfaceType]` replaced with `[GeneratedComInterface]`/`[Guid]`, and had all properties converted to explicit getter methods (`get_PropertyName()`). Interfaces with `string` parameters received `StringMarshalling = StringMarshalling.Custom, StringMarshallingCustomType = typeof(BStrStringMarshaller)` (`IMultipleViewProvider`, `IValueProvider`, `ITextProvider`, `ITextRangeProvider`). Interfaces with `object` (VARIANT) parameters were converted to `[PreserveSig]` methods with `void*` pointers (`IRawElementProviderSimple.GetPatternProvider`/`GetPropertyValue`, `ITextRangeProvider.FindAttribute`/`GetAttributeValue`, `IItemContainerProvider.FindItemByProperty`). Interfaces with array returns were converted to `[PreserveSig]` methods with `nint*` for SAFEARRAY (`ISelectionProvider.GetSelection`, `ITableProvider.GetColumnHeaders`/`GetRowHeaders`, `ITableItemProvider.GetColumnHeaderItems`/`GetRowHeaderItems`, `IMultipleViewProvider.GetSupportedViews`, `IRawElementProviderFragment.GetRuntimeId`/`GetEmbeddedFragmentRoots`, `ITextProvider.GetSelection`/`GetVisibleRanges`, `ITextRangeProvider.GetBoundingRectangles`/`GetChildren`, `IRawElementProviderAdviseEvents.AdviseEventAdded`/`AdviseEventRemoved`). `IRawElementProviderFragment.get_BoundingRectangle` was converted to `[PreserveSig]` with `void*` (Rect can't be auto-marshalled). `ITextProvider.RangeFromPoint` was converted to take `double x, double y` instead of `Point` (Point can't be auto-marshalled). `IRawElementProviderFragmentRoot` was marked `unsafe partial` to support generated code with pointers from base interfaces. Ref assemblies were updated to use `[ComImport]` + `[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]` + `[Guid]` instead of `[GeneratedComInterface]` (avoiding COM source generation in ref projects while preserving the API surface). Project files updated: `AllowUnsafeBlocks=true` and warning suppressions (`CS3016`, `CS3001`, `CA2256`) added to `UIAutomationTypes.csproj` and `UIAutomationProvider.csproj`; `RunRefApiCompat=false` set for both (ref deliberately uses different COM attributes than impl). **Build infrastructure fix**: Fixed `ApiCompat.targets` path from `netcoreapp2.1` to `net9.0` to match actual `Microsoft.DotNet.ApiCompat` 9.0.0-beta.24053.1 package layout — ApiCompat now runs correctly for all projects. Regenerated Net48 ApiCompat baselines for `UIAutomationProvider-ref` (240 intentional differences from property-to-method conversions) and `UIAutomationTypes-ref` (unchanged, 4 pre-existing). Both UIAutomationTypes and UIAutomationProvider compile successfully with all ApiCompat checks enabled. **Stage 2 (complete)**: Added `[GeneratedComClass]` to all UIA implementation classes across five assemblies (108 files changed, 3699 insertions, 3260 deletions). **PresentationCore** (24 classes): `ElementProxy`, `InteropAutomationProvider`, and 22 pattern provider wrappers (`ToggleProviderWrapper`, `SelectionProviderWrapper`, `GridProviderWrapper`, `TableProviderWrapper`, `TextProviderWrapper`, `ValueProviderWrapper`, `RangeValueProviderWrapper`, `ScrollProviderWrapper`, `DockProviderWrapper`, `ExpandCollapseProviderWrapper`, `GridItemProviderWrapper`, `InvokeProviderWrapper`, `ItemContainerProviderWrapper`, `MultipleViewProviderWrapper`, `ScrollItemProviderWrapper`, `SelectionItemProviderWrapper`, `SynchronizedInputProviderWrapper`, `TableItemProviderWrapper`, `TextRangeProviderWrapper`, `TransformProviderWrapper`, `VirtualizedItemProviderWrapper`, `WindowProviderWrapper`) — all converted to `[GeneratedComClass] internal partial class`, with properties converted to getter methods and `[PreserveSig]` methods using raw pointers (`nint*`/`void*`) with manual SAFEARRAY/VARIANT marshaling. Created `SafeArrayHelper` utility class for SAFEARRAY creation (`CreateFromProviders`, `CreateFromObjects`, `CreateFromInts`, `CreateFromDoubles`) and VARIANT marshaling (`WriteVariant`, `ReadVariant`). **PresentationFramework** (~35 AutomationPeer files + `TextAdaptor` + `TextRangeAdaptor`): `CalendarAutomationPeer`, `DataGridAutomationPeer`, `DataGridCellItemAutomationPeer`, `DataGridColumnHeaderItemAutomationPeer`, `DataGridColumnHeadersPresenterAutomationPeer`, `DataGridItemAutomationPeer`, `DatePickerAutomationPeer`, `DateTimeAutomationPeer`, `ExpanderAutomationPeer`, `FlowDocumentReaderAutomationPeer`, `GridSplitterAutomationPeer`, `GridViewAutomationPeer`, `GridViewCellAutomationPeer`, `GridViewColumnHeaderAutomationPeer`, `ItemsControlAutomationPeer`, `ListBoxItemAutomationPeer`, `MenuItemAutomationPeer`, `PasswordBoxAutomationPeer`, `ProgressBarAutomationPeer`, `RadioButtonAutomationPeer`, `RangeBaseAutomationPeer`, `ScrollViewerAutomationPeer`, `SelectorAutomationPeer`, `SelectorItemAutomationPeer`, `TabControlAutomationPeer`, `TableAutomationPeer`, `TableCellAutomationPeer`, `TextBoxAutomationPeer`, `ToggleButtonAutomationPeer`, `TreeViewAutomationPeer`, `TreeViewDataItemAutomationPeer`, `TreeViewItemAutomationPeer`, `ComboBoxAutomationPeer`, `TextAdaptor`, `TextRangeAdaptor` — all explicit interface property implementations converted to getter methods, `[PreserveSig]` methods updated to use `SafeArrayHelper`. Created local `SafeArrayHelper.cs` (PresentationCore's is internal). Updated ref assembly (`PresentationFramework-ref.csproj`) and cycle-breaker stubs to use `out nint`/`nint` signatures (matching ref assembly convention). **UIAutomationClientSideProviders** (~25 proxy classes): `ProxySimple`, `ProxyHwnd`, `MsaaNativeProvider`, `EmptyElement`, and Windows proxy classes (`WindowsListView`, `WindowsListViewItem`, `WindowsListViewGroup`, `WindowsTreeView`, `WindowsTab`, `WindowsSpinner`, `WindowsComboBox`, `WindowsEditBox`, `WindowsEditBoxRange`, `WindowsButton`, `WindowsMenu`, `WindowsProgressbar`, `WindowsRichEdit`, `WindowsRichEditRange`, `WindowsScrollBar`, `WindowsSlider`, `WindowsStatusBar`, `WindowsSysHeader`, `WindowsToolbar`, `WindowsUpDown`, `WindowsIPAddress`, `WindowsListBox`, `WindowsCalendar`, `WindowsDateTimePicker`, etc.) — added `[GeneratedComClass]` where appropriate, converted properties to getter methods, updated `[PreserveSig]` methods. Created local `SafeArrayHelper.cs`. Updated `EventManager.cs` callers for `[PreserveSig]` signatures. **UIAutomationClient**: `HwndProxyElementProvider` — full conversion with `[GeneratedComClass]`, property-to-method renames, `[PreserveSig]` methods with `SafeArrayHelper` marshaling. `SelectionPatternProviderSideWrapper` — updated caller signatures. Created local `SafeArrayHelper.cs`. **Build infrastructure**: Changed `PlatformToolset` from `v145` to `v143` in `Wpf.Cpp.props` (available in VS 2025 Insiders). Fixed `PbtTfm` from `net6.0` to `net10.0` in `Pbt.props` for .NET Core builds. Updated `PresentationCore.csproj`, `PresentationFramework.csproj`, and `UIAutomationClient.csproj` to include `SafeArrayHelper.cs` and suppress expected warnings (`CA2256`, `SYSLIB1051`). All assemblies compile successfully (PresentationCore, PresentationFramework, UIAutomationClient, UIAutomationClientSideProviders). Verified `wpfaot` calculator app launches and runs correctly with rebuilt fork (accessibility still disabled). **Stage 3 (complete)**: Converted all P/Invoke declarations in `UiaCoreProviderApi.cs` (UIAutomationProvider) from `[DllImport]` to `[LibraryImport]` for AOT-compatible COM interface marshaling. `[DllImport]` generates runtime IL stubs unavailable in Native AOT; `[LibraryImport]` generates marshaling code at compile time. For `IRawElementProviderSimple` and `ITextRangeProvider` parameters, the LibraryImport source generator automatically uses `ComInterfaceMarshaller<T>` via the `[GeneratedComInterface]` infrastructure. For `object` VARIANT parameters in `RawUiaRaiseAutomationPropertyChangedEvent`: defined a minimal `VARIANT` struct (16 bytes, `LayoutKind.Explicit`) supporting VT_EMPTY/VT_I4/VT_R8/VT_BOOL/VT_BSTR, with `ObjectToVariant` and `ClearVariant` helpers for conversion and BSTR cleanup. For `int[]` arrays in `RawUiaRaiseStructureChangedEvent`: converted to `int*` with `fixed` pinning in the wrapper method. For `string` parameters in `RawUiaRaiseNotificationEvent`: `StringMarshalling.Utf16`. For `bool` return in `RawUiaClientsAreListening`: `[return: MarshalAs(UnmanagedType.Bool)]`. Class made `internal static unsafe partial` for `[LibraryImport]` source generation. 9 P/Invoke methods converted total. **Stage 4 (complete)**: Removed `IsDynamicCodeSupported` guards from automation code paths now that UIA COM interop is AOT-safe via `[GeneratedComInterface]`/`[GeneratedComClass]`. (1) `AutomationPeer.RaiseFocusChangedEventHelper()`: changed `!IsAccessibilitySupported \|\| !IsDynamicCodeSupported` to just `!IsAccessibilitySupported`. (2) `KeyboardDevice.cs` accessibility check: changed `IsAccessibilitySupported && IsDynamicCodeSupported` to just `IsAccessibilitySupported`. TSF/InputLanguage `IsDynamicCodeSupported` guards left in place (TSF COM not yet converted). (3) `HwndTarget.CriticalHandleWMGetobject()`: added `IsAccessibilitySupported` guard at method entry — when accessibility is disabled, returns `IntPtr.Zero` immediately to prevent automation tree creation and ensure trimmer can eliminate automation types. **Ribbon assembly fix (Stage 2 follow-up)**: Fixed `System.Windows.Controls.Ribbon` implementation and ref assembly — 10 automation peer classes had explicit interface property implementations that needed conversion to getter methods (same pattern as Stage 2 but this assembly was missed). Files: `RibbonAutomationPeer`, `RibbonGalleryAutomationPeer`, `RibbonGalleryItemDataAutomationPeer`, `RibbonGroupDataAutomationPeer`, `RibbonMenuButtonAutomationPeer`, `RibbonMenuItemDataAutomationPeer`, `RibbonQuickAccessToolBarAutomationPeer`, `RibbonSplitButtonAutomationPeer`, `RibbonTabDataAutomationPeer`, `RibbonComboBoxAutomationPeer`. Created local `SafeArrayHelper.cs` for Ribbon's `GetSelection` implementation. Updated Ribbon ref assembly and regenerated Net48 ApiCompat baseline (4 intentional differences from public property→explicit interface method conversions). Added `AllowUnsafeBlocks=true` and warning suppressions (`CS0436`, `SYSLIB1099`) to `System.Windows.Controls.Ribbon.csproj`. **Build infrastructure fixes**: Suppressed `SYSLIB1230` in UIAutomationProvider (cross-assembly base interfaces promoted to error in full build). Suppressed `SYSLIB1099` in PresentationFramework, UIAutomationClient, UIAutomationClientSideProviders (Marshal.GetIUnknownForObject with [GeneratedComInterface] types). Suppressed `IDE0076` in UIAutomationClient (stale SuppressMessage targets after interface method renames). Restored `PlatformToolset` to `v145` in `Wpf.Cpp.props` (VS 2025 Insiders updated to MSVC 14.50 which requires v145). Full WPF build (`build.cmd -configuration Release -platform x64 -pack`) succeeds with 0 warnings 0 errors. |
 | **Decisions and rationale** | 1. **In-place conversion (approach a)**: Modified existing interfaces directly rather than creating mirror interfaces. The fork already diverges from upstream WPF, and all implementations are internal. 2. **Properties to methods**: `[GeneratedComInterface]` does not support C# properties on interfaces. All properties (e.g. `ProviderOptions`, `ToggleState`, `Value`) were converted to explicit getter methods (`get_ProviderOptions()`, `get_ToggleState()`, `get_Value()`). This changes the managed API surface but preserves the COM vtable layout. 3. **`object`/VARIANT via raw pointers**: `[GeneratedComInterface]` cannot marshal `System.Object` (COM VARIANT). Methods taking or returning `object` were changed to `[PreserveSig]` with `void*` for explicit marshalling. 4. **Arrays via SAFEARRAY pointers**: Array returns (`int[]`, `double[]`, `IRawElementProviderSimple[]`) were changed to `[PreserveSig]` with `nint*` for SAFEARRAY. 5. **Rect/Point via raw values**: `System.Windows.Rect` and `System.Windows.Point` structs cannot be auto-marshalled by the COM source generator. `BoundingRectangle` uses `void*` out-pointer; `RangeFromPoint` takes raw `double x, double y` parameters. 6. **Ref assemblies use `[ComImport]`**: The ref assembly projects don't need COM source generation — they only define the API surface. Using `[ComImport]` avoids `bool`/`Rect`/`Point` marshalling errors and the multi-base-interface limitation (`SYSLIB1090`) in ref projects. 7. **ApiCompat baselines over disabling**: Rather than globally disabling ApiCompat, we regenerated baseline files to document all intentional API differences from .NET Framework 4.8. Only the ref-vs-impl check (`RunRefApiCompat`) is disabled (inherent mismatch between `[ComImport]` ref and `[GeneratedComInterface]` impl). 8. **Local SafeArrayHelper copies**: PresentationFramework and UIAutomationClient/UIAutomationClientSideProviders cannot access PresentationCore's internal `SafeArrayHelper`. Rather than making it public or using `InternalsVisibleTo`, we created local copies in each assembly — this keeps the assemblies self-contained and avoids layering violations. 9. **Ref assemblies use `out nint` instead of `nint*`**: Ref assembly projects have `AllowUnsafeBlocks=false` and don't need unsafe code. `[PreserveSig]` methods in ref assemblies use `out nint` and `nint` (for `void*` VARIANT parameters) instead of raw pointers. The cycle-breaker stubs compile against the ref assembly and use the same conventions. 10. **VS MSBuild for full builds**: The WPF fork's `DirectWriteForwarder.vcxproj` requires full Visual Studio MSBuild (not `dotnet build`'s .NET Core MSBuild) due to `CodeTaskFactory` usage. `VCTargetsPath` must be set to the VS installation. Individual managed projects can still use `dotnet build` with `BuildProjectReferences=false` when DirectWriteForwarder.dll already exists. |
-| **Outcomes** | **Stage 1**: UIAutomationTypes.dll and UIAutomationProvider.dll build successfully with `[GeneratedComInterface]` on all 26 provider interfaces. COM source generator produces vtable stubs for AOT-compatible COM interop. ApiCompat tool fixed and running correctly. Net48 compatibility baselines updated. 3 informational SYSLIB1230 warnings remain (cross-assembly base interfaces — expected for WPF's split of `IRawElementProviderSimple` in UIAutomationTypes vs derived interfaces in UIAutomationProvider). **Stage 2**: All 5 consuming assemblies (PresentationCore, PresentationFramework, UIAutomationClient, UIAutomationClientSideProviders, plus cycle-breaker/ref stubs) compile successfully with implementations matching the `[GeneratedComInterface]` signatures. 108 files changed across the fork. `SafeArrayHelper` utility class created in 3 assemblies for manual SAFEARRAY/VARIANT marshaling. 4 expected SYSLIB1099 warnings remain in UIAutomationClientSideProviders (`Marshal.GetIUnknownForObject` with `[GeneratedComInterface]` types — these work correctly at runtime with `[GeneratedComClass]`). DirectWriteForwarder native C++ project builds with `v143` toolset. `wpfaot` calculator app verified: AOT publish succeeds and app launches correctly with rebuilt fork assemblies. **Performance benchmarks** (between Stage 2 and Stage 3): Created `scripts/collect-perf.ps1` and `wpfaot-perf.md` comparing three deployment modes. Key results on i7-14700K: Framework-dependent (202 runtime files, 24.14 MB, requires 94.6 MB shared runtime) starts in ~652ms using 82.4 MB RSS; Self-contained (413 runtime files, 118.18 MB) starts in ~728ms using 82.8 MB RSS; AOT + trimmed (6 runtime files, 62.66 MB) starts in ~136ms using 56.1 MB RSS. AOT delivers 5x faster startup, 32% lower memory, and 47% smaller self-contained deployment vs untrimmed. |
+| **Outcomes** | **Stage 1**: UIAutomationTypes.dll and UIAutomationProvider.dll build successfully with `[GeneratedComInterface]` on all 26 provider interfaces. COM source generator produces vtable stubs for AOT-compatible COM interop. ApiCompat tool fixed and running correctly. Net48 compatibility baselines updated. 3 informational SYSLIB1230 warnings remain (cross-assembly base interfaces — expected for WPF's split of `IRawElementProviderSimple` in UIAutomationTypes vs derived interfaces in UIAutomationProvider). **Stage 2**: All 5 consuming assemblies (PresentationCore, PresentationFramework, UIAutomationClient, UIAutomationClientSideProviders, plus cycle-breaker/ref stubs) compile successfully with implementations matching the `[GeneratedComInterface]` signatures. 108 files changed across the fork. `SafeArrayHelper` utility class created in 3 assemblies for manual SAFEARRAY/VARIANT marshaling. 4 expected SYSLIB1099 warnings remain in UIAutomationClientSideProviders (`Marshal.GetIUnknownForObject` with `[GeneratedComInterface]` types — these work correctly at runtime with `[GeneratedComClass]`). DirectWriteForwarder native C++ project builds with `v143` toolset. `wpfaot` calculator app verified: AOT publish succeeds and app launches correctly with rebuilt fork assemblies. **Performance benchmarks** (between Stage 2 and Stage 3): Created `scripts/collect-perf.ps1` and `wpfaot-perf.md` comparing three deployment modes. Key results on i7-14700K: Framework-dependent (202 runtime files, 24.14 MB, requires 94.6 MB shared runtime) starts in ~652ms using 82.4 MB RSS; Self-contained (413 runtime files, 118.18 MB) starts in ~728ms using 82.8 MB RSS; AOT + trimmed (6 runtime files, 62.66 MB) starts in ~136ms using 56.1 MB RSS. AOT delivers 5x faster startup, 32% lower memory, and 47% smaller self-contained deployment vs untrimmed. **Stage 3**: `UiaCoreProviderApi.cs` compiles successfully with all 9 `[LibraryImport]` declarations. COM source generator produces correct marshaling stubs for `IRawElementProviderSimple` and `ITextRangeProvider` parameters. Manual `VARIANT` struct handles property change events without runtime COM marshaling. **Stage 4**: `IsDynamicCodeSupported` guards removed from 2 automation code paths (AutomationPeer, KeyboardDevice). `WM_GETOBJECT` handler guarded by `IsAccessibilitySupported` feature switch. TSF `IsDynamicCodeSupported` guards correctly remain in place. Full WPF build succeeds with 0 warnings 0 errors across all managed and native projects. Ribbon assembly fully updated (10 automation peer classes + ref + ApiCompat baseline). `wpfaot` AOT publish succeeds and app launches correctly. Accessibility remains disabled (`IsAccessibilitySupported=false`) — Stages 5-6 will enable and test it. |
 | **Re-evaluation before Phase 12** | |
 
 ---
@@ -854,6 +855,179 @@ Currently, automation is doubly guarded: by `WpfFeatureSwitches.IsAccessibilityS
 **Client app**: No code changes.
 
 #### Phase 12 record
+
+| Field | Value |
+|-------|--------|
+| **Status** | Not started |
+| **Date completed** | |
+| **What was done** | |
+| **Decisions and rationale** | |
+| **Outcomes** | |
+
+---
+
+### Phase 13: NuGet distribution package
+
+**Goal**: Package the WPF fork assemblies and CompiledBinding source generator as a NuGet package so that consuming projects can integrate the AOT-compatible fork via a simple `<PackageReference>`, without needing to clone or build the fork themselves.
+
+**Background**: Currently, consuming the fork requires either (a) cloning the mono-repo and building with `build.cmd -pack`, or (b) receiving a folder of loose DLLs and manually wiring up `<Reference>` and `<Analyzer>` items in the consuming `.csproj`. A NuGet package would standardize distribution, simplify integration to a single `<PackageReference>`, and enable versioned releases.
+
+---
+
+**Stage 1: Validate NuGet as a viable distribution mechanism**
+
+Before building the packaging infrastructure, validate that NuGet-distributed fork assemblies correctly override the framework WPF in all relevant scenarios. The key concern is that `<UseWPF>true</UseWPF>` adds a `FrameworkReference` to `Microsoft.WindowsDesktop.App`, which brings in the stock WPF assemblies. The fork's assemblies must reliably win over the framework ones.
+
+1. **Create a manual test package**
+   - Manually construct a `.nupkg` with the following NuGet convention layout:
+     ```
+     WpfAot.Fork.1.0.0-test.nupkg
+     ├── lib/
+     │   └── net10.0-windows/
+     │       ├── PresentationFramework.dll
+     │       ├── PresentationCore.dll
+     │       ├── WindowsBase.dll
+     │       ├── System.Xaml.dll
+     │       ├── DirectWriteForwarder.dll
+     │       ├── PresentationFramework.Aero2.dll
+     │       └── ... (all fork assemblies from packaging output)
+     ├── analyzers/
+     │   └── dotnet/
+     │       └── cs/
+     │           └── CompiledBinding.Generator.dll
+     └── build/
+         └── net10.0-windows/
+             └── WpfAot.Fork.targets
+     ```
+   - The `.targets` file should auto-configure:
+     ```xml
+     <Project>
+       <PropertyGroup>
+         <_SuppressWpfTrimError>true</_SuppressWpfTrimError>
+       </PropertyGroup>
+       <ItemGroup>
+         <AdditionalFiles Include="**\*.xaml" />
+       </ItemGroup>
+     </Project>
+     ```
+   - Host the package on a local NuGet folder source for testing.
+
+2. **Validate compile-time resolution**
+   - Create a minimal test WPF app with `<UseWPF>true</UseWPF>` and `<PackageReference Include="WpfAot.Fork" Version="1.0.0-test" />`.
+   - Build and inspect the resolved references (e.g. via `dotnet build -bl` then MSBuild Binary Log Viewer). Confirm that `PresentationFramework.dll` and other assemblies resolve to the NuGet package versions, not the framework versions.
+   - Check that the CompiledBinding source generator is active (add a `{CompiledBinding}` expression and verify the generated code appears in `obj/`).
+
+3. **Validate self-contained publish**
+   - `dotnet publish -r win-x64 -c Release --self-contained` (non-AOT first for simpler debugging).
+   - Inspect the publish output: confirm the fork DLLs are in the publish directory, not the stock framework ones. Compare file sizes or assembly versions.
+   - Run the app and confirm it behaves correctly (themed window, bindings work).
+
+4. **Validate Native AOT publish**
+   - `dotnet publish -r win-x64 -c Release` (with `PublishAot=true`).
+   - Confirm publish succeeds and the app runs correctly.
+   - Check that the fork's AOT changes are active: e.g. embedded fonts render (Phase 8 DWrite COM source gen), feature switches work (disable spell check and confirm no ILC notes for spell-check COM).
+
+5. **Validate native DLL handling**
+   - WPF requires native DLLs at runtime: `wpfgfx_cor3.dll`, `PenImc_cor3.dll`, `PresentationNative_cor3.dll`, `D3DCompiler_47_cor3.dll`, `vcruntime140_cor3.dll`. These come from the .NET runtime pack (`Microsoft.WindowsDesktop.App.Runtime.win-x64`).
+   - Confirm these native DLLs are still included in the publish output when using the NuGet package (they should be — the `FrameworkReference` from `<UseWPF>true</UseWPF>` still pulls in the runtime pack).
+   - If they are NOT included, the package may need a `runtimes/win-x64/native/` folder with the native DLLs, or the `.targets` file may need to ensure the runtime pack is not excluded.
+
+6. **Validate assembly version conflicts**
+   - The fork assemblies may have different version numbers than the framework ones (currently 11.0.0.0 from the fork's Arcade versioning vs 10.0.0.0 from the framework).
+   - Check whether assembly binding redirects or version mismatches cause runtime failures. If so, the package `.targets` file may need to add binding redirects or set `<GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>`.
+
+7. **Document findings**
+   - Record which scenarios work and which have issues. If issues are found, document workarounds or `.targets` file additions needed.
+
+**Decision point after Stage 1:** If NuGet distribution is validated as viable, proceed to Stage 2. If blockers are found (e.g. framework references cannot be reliably overridden), document the limitations and consider alternatives (e.g. a custom SDK that replaces the `FrameworkReference`, or a local feed with a modified runtime pack).
+
+---
+
+**Stage 2: Build system integration**
+
+Extend the WPF fork build to produce a NuGet package automatically.
+
+1. **Create a packaging project**
+   - Add a `packaging/WpfAot.Fork/WpfAot.Fork.csproj` (or `.nuspec`) project to the mono-repo.
+   - Use `Microsoft.Build.NoTargets` SDK (already in the repo's `msbuild-sdks`) to create a non-compiling project that only produces a `.nupkg`.
+   - Populate the package from the build output:
+     - `lib/net10.0-windows/` ← assemblies from `wpf/artifacts/packaging/Release/Microsoft.DotNet.Wpf.GitHub/lib/net10.0/`
+     - `analyzers/dotnet/cs/` ← `CompiledBinding.Generator.dll` from the generator's build output
+     - `build/net10.0-windows/WpfAot.Fork.targets` ← auto-configuration targets file
+   - Set package metadata: ID (`WpfAot.Fork`), version (from a property, e.g. `1.0.0-preview.1`), description, license, repository URL.
+
+2. **Add a `.targets` file to the package**
+   - Based on Stage 1 validation findings, include any MSBuild properties or items needed for correct integration:
+     - `_SuppressWpfTrimError=true`
+     - `<AdditionalFiles Include="**\*.xaml" />` for the source generator
+     - Any binding redirect or assembly resolution fixups identified in Stage 1
+   - Do NOT auto-set `PublishAot=true` — that is the consumer's choice. The package should work for both AOT and non-AOT builds.
+
+3. **Integrate with `build.cmd`**
+   - Add a `-nuget` flag (or extend `-pack`) to `build.cmd` so that running `build.cmd -configuration Release -platform x64 -pack -nuget` also produces the `.nupkg`.
+   - Alternatively, add a standalone script `scripts/pack-nuget.ps1` that runs after the main build and creates the package from the build artifacts.
+   - Output the `.nupkg` to a known location, e.g. `artifacts/nuget/WpfAot.Fork.1.0.0-preview.1.nupkg`.
+
+4. **Create a local NuGet source for development**
+   - Add a `NuGet.config` at the mono-repo root (or update the existing one) with a local folder source pointing to the NuGet output directory:
+     ```xml
+     <packageSources>
+       <add key="WpfAotLocal" value="./artifacts/nuget" />
+     </packageSources>
+     ```
+   - This allows the sample app and other local projects to reference the package without publishing to a remote feed.
+
+---
+
+**Stage 3: Update the sample app (`wpfaot`) to use the NuGet package**
+
+1. **Switch `wpfaot.csproj` from `<Reference>` to `<PackageReference>`**
+   - Replace the current `<Reference Include="$(WpfPackagingLibPath)\*.dll" />` and `<ProjectReference ... CompiledBinding.Generator ...>` with:
+     ```xml
+     <PackageReference Include="WpfAot.Fork" Version="1.0.0-preview.1" />
+     ```
+   - Remove the `WpfRepoRoot`, `WpfPackagingLibPath`, `WpfUsePackagingOutput`, and `WpfFrameworkOnly` properties (or keep `WpfFrameworkOnly` as a fallback for development without the package).
+   - Keep the `TrimmerRootDescriptor`, feature switches, and `PublishAot` configuration — these remain the consumer's responsibility.
+
+2. **Verify the sample app works identically**
+   - `dotnet build -c Release` and `dotnet publish -r win-x64 -c Release` from `wpfaot/`.
+   - App runs with themed window, embedded fonts, compiled bindings, calculator functionality.
+   - Binary size is comparable to the current direct-reference build.
+
+3. **Update the integration guide**
+   - Update `integration-guide.md` to show the NuGet `<PackageReference>` approach as the primary integration method.
+   - The loose-DLL `<Reference>` approach becomes a secondary/fallback option.
+
+---
+
+**Stage 4: Optional — publish to a NuGet feed**
+
+1. **Choose a feed**
+   - For internal team use: Azure DevOps Artifacts, GitHub Packages, or a private NuGet server.
+   - For public distribution: nuget.org (requires more careful versioning and documentation).
+
+2. **Add a publish script**
+   - `scripts/publish-nuget.ps1` that pushes the `.nupkg` to the chosen feed:
+     ```powershell
+     dotnet nuget push "artifacts/nuget/WpfAot.Fork.*.nupkg" --source "FeedName" --api-key $env:NUGET_API_KEY
+     ```
+
+3. **Version management**
+   - Use SemVer: `1.0.0-preview.N` for pre-release, `1.0.0` for stable.
+   - Optionally derive the version from the WPF fork's commit hash or a `Version.props` file.
+
+---
+
+**Success criteria:**
+
+1. A `.nupkg` is produced by the build system (or a script) containing the fork assemblies, source generator analyzer, and auto-configuration targets.
+2. A consuming project can add `<PackageReference Include="WpfAot.Fork" Version="..." />` and `<PublishAot>true</PublishAot>`, provide a `TrimmerRoots.xml` and feature switch configuration, and successfully publish a working Native AOT WPF application.
+3. The `wpfaot` sample app uses the NuGet package and produces identical results to the current direct-reference build.
+4. The integration guide documents the NuGet approach as the primary integration method.
+
+**Client app**: Switch from `<Reference>` to `<PackageReference>`. Remove fork path properties. Keep `TrimmerRoots.xml`, feature switches, and `PublishAot` configuration.
+
+#### Phase 13 record
 
 | Field | Value |
 |-------|--------|
