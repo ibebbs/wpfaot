@@ -105,12 +105,76 @@ public class CalculatorAutomationTests : IDisposable
         Assert.True(edits.Length > 0, "No Edit (TextBox) controls found in the automation tree");
     }
 
+    [Fact]
+    public void Calculator_Addition_7Plus3Equals10()
+    {
+        InvokeButton("C");
+        InvokeButton("7");
+        InvokeButton("+");
+        InvokeButton("3");
+        InvokeButton("=");
+        Thread.Sleep(300);
+
+        Assert.Equal("10", GetDisplayText());
+    }
+
+    [Fact]
+    public void Calculator_Subtraction_9Minus4Equals5()
+    {
+        InvokeButton("C");
+        InvokeButton("9");
+        // Subtract button may use Unicode minus sign (U+2212)
+        InvokeButton("-", "\u2212");
+        InvokeButton("4");
+        InvokeButton("=");
+        Thread.Sleep(300);
+
+        Assert.Equal("5", GetDisplayText());
+    }
+
+    [Fact]
+    public void Calculator_Multiplication_6Times8Equals48()
+    {
+        InvokeButton("C");
+        InvokeButton("6");
+        InvokeButton("\u00D7");
+        InvokeButton("8");
+        InvokeButton("=");
+        Thread.Sleep(300);
+
+        Assert.Equal("48", GetDisplayText());
+    }
+
     private AutomationElement FindButtonByName(string name)
     {
         var cf = new ConditionFactory(new UIA3PropertyLibrary());
         return _window.FindFirstDescendant(cf.ByControlType(ControlType.Button).And(cf.ByName(name)));
     }
 
+    private void InvokeButton(string name, string altName = null)
+    {
+        var button = FindButtonByName(name) ?? (altName != null ? FindButtonByName(altName) : null);
+        Assert.NotNull(button);
+        button.AsButton().Invoke();
+        Thread.Sleep(100);
+    }
 
+    private string GetDisplayText()
+    {
+        var textElements = _window.FindAllDescendants(cf => cf.ByControlType(ControlType.Text));
+        foreach (var elem in textElements)
+        {
+            var name = elem.Name;
+            if (string.IsNullOrEmpty(name))
+                continue;
+            if (name == "M" || name.Contains("AOT"))
+                continue;
+            if (double.TryParse(name, out _))
+                return name;
+        }
 
+        var allNames = string.Join(", ", textElements.Select(t => $"'{t.Name}'"));
+        Assert.Fail($"Could not find numeric display. Text elements: [{allNames}]");
+        return string.Empty;
+    }
 }
