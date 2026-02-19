@@ -22,7 +22,7 @@ namespace MS.Internal.Automation
 
         /// <summary>
         /// Creates a SAFEARRAY of VT_UNKNOWN from an array of IRawElementProviderSimple.
-        /// Each element is marshaled to IUnknown* via Marshal.GetIUnknownForObject.
+        /// Each element is marshaled to IUnknown* via AotComHelper.GetIUnknownForObject.
         /// Returns 0 (null SAFEARRAY) if the input is null or empty.
         /// The caller (COM infrastructure) owns the returned SAFEARRAY.
         /// </summary>
@@ -37,7 +37,7 @@ namespace MS.Internal.Automation
 
             for (int i = 0; i < items.Length; i++)
             {
-                nint punk = items[i] != null ? Marshal.GetIUnknownForObject(items[i]) : 0;
+                nint punk = items[i] != null ? AotComHelper.GetIUnknownForObject(items[i]) : 0;
                 int idx = i;
                 int hr = SafeArrayPutElement(psa, &idx, punk);
                 if (punk != 0)
@@ -53,7 +53,7 @@ namespace MS.Internal.Automation
 
         /// <summary>
         /// Creates a SAFEARRAY of VT_UNKNOWN from an array of objects that implement COM interfaces.
-        /// Each element is marshaled to IUnknown* via Marshal.GetIUnknownForObject.
+        /// Each element is marshaled to IUnknown* via AotComHelper.GetIUnknownForObject.
         /// Returns 0 (null SAFEARRAY) if the input is null or empty.
         /// </summary>
         internal static unsafe nint CreateFromObjects(object[] items)
@@ -67,7 +67,7 @@ namespace MS.Internal.Automation
 
             for (int i = 0; i < items.Length; i++)
             {
-                nint punk = items[i] != null ? Marshal.GetIUnknownForObject(items[i]) : 0;
+                nint punk = items[i] != null ? AotComHelper.GetIUnknownForObject(items[i]) : 0;
                 int idx = i;
                 int hr = SafeArrayPutElement(psa, &idx, punk);
                 if (punk != 0)
@@ -190,7 +190,7 @@ namespace MS.Internal.Automation
                 default:
                     // For COM objects, marshal as VT_UNKNOWN
                     *pVt = VT_UNKNOWN;
-                    *(nint*)pData = Marshal.GetIUnknownForObject(value);
+                    *(nint*)pData = AotComHelper.GetIUnknownForObject(value);
                     break;
             }
         }

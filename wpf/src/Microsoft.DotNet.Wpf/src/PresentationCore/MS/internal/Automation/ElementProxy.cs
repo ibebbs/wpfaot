@@ -19,6 +19,16 @@ using System.Runtime.InteropServices.Marshalling;
 
 namespace MS.Internal.Automation
 {
+    internal static class AotComHelper
+    {
+        private static readonly StrategyBasedComWrappers s_comWrappers = new StrategyBasedComWrappers();
+
+        internal static nint GetIUnknownForObject(object obj)
+        {
+            return s_comWrappers.GetOrCreateComInterfaceForObject(obj, CreateComInterfaceFlags.None);
+        }
+    }
+
     // Automation Proxy for WCP elements - exposes WCP tree
     // and properties to Automation.
     //
@@ -85,7 +95,7 @@ namespace MS.Internal.Automation
             }
             object result = ElementUtil.Invoke(peer, new DispatcherOperationCallback( InContextGetPatternProvider ), patternId);
             if (result != null)
-                *retVal = Marshal.GetIUnknownForObject(result);
+                *retVal = AotComHelper.GetIUnknownForObject(result);
             else
                 *retVal = 0;
             return 0; // S_OK
