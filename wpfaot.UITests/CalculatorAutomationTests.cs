@@ -145,6 +145,39 @@ public class CalculatorAutomationTests : IDisposable
         Assert.Equal("48", GetDisplayText());
     }
 
+    [Fact]
+    public void Memory_SetViaValuePattern_ThenRecallAndAdd()
+    {
+        // 1. Find the memory TextBox and write "25" via ValuePattern.
+        //    This exercises the UIA ValuePattern and the TwoWay binding
+        //    from the TextBox back to ViewModel.MemoryValue.
+        var memoryBox = _window.FindFirstDescendant(
+            cf => cf.ByControlType(ControlType.Edit));
+        Assert.NotNull(memoryBox);
+        var valuePattern = memoryBox.Patterns.Value;
+        Assert.True(valuePattern.IsSupported, "Memory TextBox should support ValuePattern");
+        valuePattern.Pattern.SetValue("25");
+        Thread.Sleep(300);
+
+        // 2. Verify the TextBox now shows "25" (read back via ValuePattern).
+        Assert.Equal("25", valuePattern.Pattern.Value.Value);
+
+        // 3. Clear the calculator and press MR to recall memory into the display.
+        //    This confirms the TwoWay binding propagated "25" to the ViewModel.
+        InvokeButton("C");
+        InvokeButton("MR");
+        Thread.Sleep(300);
+        Assert.Equal("25", GetDisplayText());
+
+        // 4. Add 17 to the recalled value: 25 + 17 = 42.
+        InvokeButton("+");
+        InvokeButton("1");
+        InvokeButton("7");
+        InvokeButton("=");
+        Thread.Sleep(300);
+        Assert.Equal("42", GetDisplayText());
+    }
+
     private AutomationElement FindButtonByName(string name)
     {
         var cf = new ConditionFactory(new UIA3PropertyLibrary());
