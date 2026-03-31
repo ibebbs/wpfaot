@@ -19,7 +19,7 @@ WPF was never designed for ahead-of-time compilation. It relies heavily on runti
 | **DirectWrite fonts** | Custom font loaders ported from C++/CLI to C# with `[GeneratedComInterface]`/`[GeneratedComClass]` for AOT-compatible COM |
 | **Feature switches** | `[FeatureSwitchDefinition]` switches for 5 subsystems (spell check, printing, drag-drop, TSF, accessibility) enabling dead-code elimination |
 | **Compiled bindings** | New `{CompiledBinding}` markup extension + Roslyn source generator for reflection-free data binding |
-| **UI Automation** | 26 UIA provider interfaces converted to `[GeneratedComInterface]`; 24+ implementation classes annotated with `[GeneratedComClass]` (in progress) |
+| **UI Automation** | 26 UIA provider interfaces converted to `[GeneratedComInterface]`; 24+ implementation classes annotated with `[GeneratedComClass]`; P/Invoke converted to `[LibraryImport]`; full automation tree visible to screen readers and UI test frameworks |
 
 ### Performance (AOT vs JIT)
 
@@ -30,6 +30,27 @@ WPF was never designed for ahead-of-time compilation. It relies heavily on runti
 | Runtime files | 202 files (24 MB) | 413 files (118 MB) | **6 files (63 MB)** |
 
 *Measured on Intel i7-14700K, Windows 10, .NET 10 Preview. See `wpfaot-perf.md` for full methodology.*
+
+### Implementation status
+
+The project follows an iterative phase plan (see `wpfaot-plan.md` for full details). All core phases are complete:
+
+| Phase | Description | Status |
+|-------|-------------|--------|
+| 1 | Baseline and runtime selection (no `Reflection.Emit` in AOT) | Done |
+| 2 | Local WPF build and retargeting | Done |
+| 3 | Assembly resolution (AOT-safe `Assembly.Load` paths) | Done |
+| 4 | Trim annotations (`[DynamicallyAccessedMembers]`, `[RequiresUnreferencedCode]`) | Done |
+| 5 | COM interop gating (`RuntimeFeature.IsDynamicCodeSupported`) | Done |
+| 6 | Runtime validation (app launches with themed content and text) | Done |
+| 7 | Trimmer root optimization (binary size reduction) | Done |
+| 8 | DirectWrite COM source generation (`[GeneratedComInterface]` for font loaders) | Done |
+| 9 | Remaining COM + feature switches (`[FeatureSwitchDefinition]` for 5 subsystems) | Done |
+| 10 | Compiled bindings (`{CompiledBinding}` markup extension + Roslyn source generator) | Done |
+| 11 | UI Automation (`[GeneratedComInterface]`/`[GeneratedComClass]` for 26 UIA interfaces) | Done |
+| 12 | Formal README (this document) | Done |
+
+Upcoming phases: **13** (NuGet distribution package).
 
 ---
 
@@ -97,10 +118,14 @@ wpfaot/
 │       ├── System.Xaml/        # AOT-safe XAML runtime
 │       ├── CompiledBinding.Generator/  # Roslyn source generator
 │       └── UIAutomation*/      # UIA interfaces ([GeneratedComInterface])
+├── wpfaot.UITests/             # FlaUI UI Automation tests (xUnit)
+│   ├── wpfaot.UITests.csproj   # .NET 10, FlaUI.UIA3, xUnit
+│   └── CalculatorAutomationTests.cs  # 10 tests: tree discovery, pattern invocation, arithmetic
 ├── scripts/                    # Build and diagnostic scripts
 │   ├── collect-perf.ps1        # Performance benchmark script
 │   ├── Capture-WpfEtw.ps1     # ETW trace capture
 │   └── Run-WpfaotDiagnostics.ps1  # Render diagnostics
+├── integration-guide.md        # Guide for integrating the fork into existing WPF apps
 ├── wpfaot-plan.md              # Detailed implementation plan and phase records
 └── wpfaot-perf.md              # Performance comparison results
 ```
@@ -211,6 +236,8 @@ The following features are fully functional in the Native AOT published app:
 | **TextBox (TwoWay binding)** | Editable TextBox with TwoWay compiled binding to ViewModel |
 | **Keyboard input and focus** | Keyboard focus events and routed events work; TSF/IME is disabled |
 | **Timer-driven UI updates** | `DispatcherTimer`-based clock demonstrates dynamic INPC updates |
+| **UI Automation (tree discovery)** | Full automation tree exposed via `WM_GETOBJECT`. Screen readers (Narrator) and test frameworks (FlaUI) can discover all elements, read properties (Name, ControlType, BoundingRectangle), and navigate the tree. 26 UIA provider interfaces use `[GeneratedComInterface]`; 24+ implementation classes use `[GeneratedComClass]`. Validated with 10 FlaUI xUnit tests |
+| **UI Automation (pattern invocation)** | `InvokePattern.Invoke()`, `ValuePattern.SetValue()` work via FlaUI/UIA3. Calculator arithmetic (7+3=10) and memory recall (set via ValuePattern, recall via MR button) validated end-to-end in AOT |
 
 ---
 
@@ -226,7 +253,7 @@ These subsystems are disabled in the sample app via `[FeatureSwitchDefinition]` 
 | **TSF / IME (input methods)** | `System.Windows.Features.TextServices` | Gated; no-op in AOT. ~50 COM interfaces would need source generation |
 | **Spell checking** | `System.Windows.Features.SpellCheck` | Gated; returns null. COM source generation needed |
 | **Printing** | `System.Windows.Features.Printing` | Gated; limited. `IStream` COM source generation needed |
-| **Accessibility / UI Automation** | `System.Windows.Features.Accessibility` | Phase 11 in progress: UIA interfaces converted to `[GeneratedComInterface]`, implementation classes annotated with `[GeneratedComClass]`. Stages 3-6 remaining (P/Invoke updates, guard removal, testing) |
+| **Accessibility / UI Automation** | `System.Windows.Features.Accessibility` | **Working** (enabled by default). Phase 11 complete: all 26 UIA interfaces use `[GeneratedComInterface]`, all implementation classes use `[GeneratedComClass]`, P/Invokes converted to `[LibraryImport]`. Disable to reduce binary size if accessibility is not needed |
 
 To configure feature switches in your app's `.csproj`:
 
@@ -377,6 +404,44 @@ dotnet publish -r win-x64 -c Release
 
 ---
 
+## UI Automation testing
+
+The `wpfaot.UITests` project validates that the AOT-published app exposes a correct UI Automation tree. It uses [FlaUI](https://github.com/FlaUI/FlaUI) (UIA3) and xUnit with 10 tests covering:
+
+- Window discovery and title verification
+- Calculator button discovery (digits, operators, clear)
+- Correct `ControlType` on automation elements
+- `InvokePattern` — pressing buttons via UIA to perform arithmetic (7+3=10, 9−4=5, 6×8=48)
+- `ValuePattern` — writing to the memory TextBox via UIA, reading back, and verifying the TwoWay binding propagates to the ViewModel
+- Text and Edit element presence in the automation tree
+
+### Running the tests
+
+The tests launch the AOT-published executable, so you must publish first:
+
+```powershell
+cd wpfaot
+dotnet publish -r win-x64 -c Release
+
+cd ..\wpfaot.UITests
+dotnet test -c Release
+```
+
+> **Note**: The test project hardcodes the app path to the default publish location. If your publish output is elsewhere, update the `AppPath` constant in `CalculatorAutomationTests.cs`.
+
+---
+
+## Integrating the fork into your own app
+
+For step-by-step instructions on using the WPF Native AOT fork in an existing WPF application (without cloning the full repo), see the [Integration Guide](integration-guide.md). It covers:
+
+- Placing pre-built fork binaries
+- Configuring `.csproj` references, feature switches, and trimmer roots
+- Adopting `{CompiledBinding}` for reflection-free data binding
+- Publishing with Native AOT
+
+---
+
 ## References
 
 - [Native AOT deployment](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
@@ -384,4 +449,5 @@ dotnet publish -r win-x64 -c Release
 - [Creating AOT-compatible libraries](https://devblogs.microsoft.com/dotnet/creating-aot-compatible-libraries/)
 - [WPF developer guide](wpf/Documentation/developer-guide.md)
 - [Detailed implementation plan](wpfaot-plan.md) -- phase-by-phase record of all changes, decisions, and outcomes
+- [Integration guide](integration-guide.md) -- step-by-step instructions for using the fork in your own WPF app
 - [Performance comparison](wpfaot-perf.md) -- benchmark results across deployment modes
