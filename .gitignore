@@ -39,3 +39,6 @@ Thumbs.db
 # Diagnostic output
 wpfaot-diagnostics-result.txt
 wpfaot-etw-result.txt
+
+# Sync marker
+.last-wpf-sync
