@@ -109,9 +109,6 @@
     <ProjectReference Include="$(WpfGraphicsPath)core\geometry\Geometry.vcxproj">
       <Project>{c5391057-4b69-4560-ac30-d269d862a5b2}</Project>
     </ProjectReference>
-    <ProjectReference Include="$(WpfGraphicsPath)shared\debug\DebugLib\DebugLib.vcxproj">
-      <Project>{ac8e779f-c95f-4855-839d-25efa1651337}</Project>
-    </ProjectReference>
     <ProjectReference Include="$(WpfGraphicsPath)shared\util\DllUtil\DllUtil.vcxproj">
       <Project>{73bc0730-8d78-495d-a7f6-d2c45c268d0f}</Project>
     </ProjectReference>

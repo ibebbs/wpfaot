@@ -10,7 +10,9 @@
 
 using System.Collections;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
+using MS.Internal;
 using MS.Win32;
 
 namespace System.Windows.Input
@@ -180,6 +182,10 @@ namespace System.Windows.Input
         {
             // _ipp has been initialzied. Don't do this again.
             if (_ipp != null)
+                return;
+
+            // TSF input processor profiles use COM interop that is not available in AOT.
+            if (!WpfFeatureSwitches.IsTextServicesSupported || !RuntimeFeature.IsDynamicCodeSupported)
                 return;
 
             // We don't need to initialize _ipp if there is onlyone keyboard layout.

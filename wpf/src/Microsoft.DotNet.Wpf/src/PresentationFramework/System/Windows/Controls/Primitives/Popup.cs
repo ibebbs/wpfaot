@@ -3424,6 +3424,10 @@ namespace System.Windows.Controls.Primitives
             /// </summary>
             internal void ForceMsaaToUiaBridge(PopupRoot popupRoot)
             {
+                // COM Interop via ObjectFromLresult is not supported in Native AOT
+                if (!System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported)
+                    return;
+
                 if (Handle != IntPtr.Zero && (UnsafeNativeMethods.IsWinEventHookInstalled(NativeMethods.EVENT_OBJECT_FOCUS) || UnsafeNativeMethods.IsWinEventHookInstalled(NativeMethods.EVENT_OBJECT_STATECHANGE)))
                 {
                     PopupRootAutomationPeer popupRootAutomationPeer = UIElementAutomationPeer.CreatePeerForElement(popupRoot) as PopupRootAutomationPeer;

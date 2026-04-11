@@ -84,9 +84,6 @@
     <ProjectReference Include="$(WpfGraphicsPath)\shared\util\UtilLib\UtilLib.vcxproj">
       <Project>{b802113c-ea89-406c-9af1-9808caa0f0ad}</Project>
     </ProjectReference>
-    <ProjectReference Include="$(WpfGraphicsPath)\shared\debug\DebugLib\DebugLib.vcxproj">
-      <Project>{ac8e779f-c95f-4855-839d-25efa1651337}</Project>
-    </ProjectReference>
   </ItemGroup>
   
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />  
