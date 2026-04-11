@@ -263,7 +263,7 @@ namespace System.Windows.Input
                 {
                     _currentStylusLogic = new PointerLogic(InputManager.UnsecureCurrent);
                 }
-                else
+                else if (WpfFeatureSwitches.IsStylusSupported)
                 {
                     _currentStylusLogic = new WispLogic(InputManager.UnsecureCurrent);
                 }

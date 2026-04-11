@@ -310,7 +310,7 @@ namespace System.Windows.Interop
                 {
                     _stylus = new HwndPointerInputProvider(this);
                 }
-                else
+                else if (WpfFeatureSwitches.IsStylusSupported)
                 {
                     _stylus = new HwndStylusInputProvider(this);
                 }

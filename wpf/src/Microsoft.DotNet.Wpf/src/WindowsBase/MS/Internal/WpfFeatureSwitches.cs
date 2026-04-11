@@ -86,6 +86,24 @@ namespace MS.Internal
         }
 
         /// <summary>
+        /// Controls whether WISP-based stylus/pen input (PenIMC) is enabled.
+        /// PenIMC requires COM interop (IPimcManager3, IPimcTablet3) via a native
+        /// in-process COM server (PenIMC_cor3.dll).  When disabled, the WISP stylus
+        /// stack is not initialized and stylus/pen tablet enumeration is skipped.
+        /// Touch and pointer input via the WM_POINTER stack are unaffected.
+        /// </summary>
+        [FeatureSwitchDefinition("System.Windows.Features.Stylus")]
+        internal static bool IsStylusSupported
+        {
+            get
+            {
+                if (AppContext.TryGetSwitch("System.Windows.Features.Stylus", out bool value))
+                    return value;
+                return true;
+            }
+        }
+
+        /// <summary>
         /// Controls whether UI Automation / accessibility features are enabled.
         /// Accessibility uses COM interop for UIA error info and automation peers.
         /// When disabled, automation focus events and UIA error info queries are skipped.
