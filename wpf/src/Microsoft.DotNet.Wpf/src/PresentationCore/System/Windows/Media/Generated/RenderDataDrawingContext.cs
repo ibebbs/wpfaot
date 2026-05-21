@@ -742,6 +742,29 @@ namespace System.Windows.Media
             MediaTrace.DrawingContextOp.Trace("DrawGlyphRun(const)");
         #endif
 
+            // Color emoji path: decompose into per-layer monochrome runs and emit one record per layer.
+            var colorLayers = glyphRun.TryGetColorLayers();
+            if (colorLayers != null)
+            {
+                foreach (var layer in colorLayers)
+                {
+                    Brush layerBrush = layer.UseForegroundColor
+                        ? foregroundBrush
+                        : GlyphRun.GetOrCreateColorLayerBrush(layer.Argb);
+
+                    unsafe
+                    {
+                        EnsureRenderData();
+                        MILCMD_DRAW_GLYPH_RUN colorRecord = new MILCMD_DRAW_GLYPH_RUN(
+                            _renderData.AddDependentResource(layerBrush),
+                            _renderData.AddDependentResource(layer.Layer));
+                        Debug.Assert(sizeof(MILCMD_DRAW_GLYPH_RUN) == 8);
+                        _renderData.WriteDataRecord(MILCMD.MilDrawGlyphRun, (byte*)&colorRecord, 8);
+                    }
+                }
+                return;
+            }
+
             unsafe
             {
                 EnsureRenderData();
@@ -765,6 +788,7 @@ namespace System.Windows.Media
 
 
         }
+
 
         /// <summary>
         ///     DrawDrawing - 

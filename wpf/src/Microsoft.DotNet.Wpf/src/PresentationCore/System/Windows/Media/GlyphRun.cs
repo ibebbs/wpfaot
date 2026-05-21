@@ -1721,6 +1721,203 @@ namespace System.Windows.Media
 
         #endregion Drawing and measurements
 
+#nullable enable annotations
+        #region Color glyph decomposition
+
+        /// <summary>
+        /// Resolved color layer for use when drawing a color font run. Each layer renders the
+        /// same baseline+positions as the parent run but with its own glyph indices (pointing
+        /// at COLR/CPAL layer outlines) and palette color.
+        /// </summary>
+        internal readonly struct ColorLayerEntry
+        {
+            internal ColorLayerEntry(uint argb, bool useForegroundColor, GlyphRun layer)
+            {
+                Argb = argb;
+                UseForegroundColor = useForegroundColor;
+                Layer = layer;
+            }
+
+            internal uint Argb { get; }
+            internal bool UseForegroundColor { get; }
+            internal GlyphRun Layer { get; }
+        }
+
+        /// <summary>
+        /// Returns this run's COLR/CPAL v0 color layers, or null when the run is monochrome
+        /// (typeface has no color tables, or DWrite is too old to translate them, or this
+        /// instance is itself a layer). Result is cached on first call.
+        /// </summary>
+        /// <remarks>
+        /// Hit-test, bounds, and selection are unaffected by the layer split:
+        /// • Per-glyph color layers all share the same baseline and overlap inside the
+        ///   original glyph's ink bounding box (the base layer is invariably the largest).
+        ///   <see cref="HitTestWithPointDrawingContextWalker.DrawGlyphRun"/> and its
+        ///   geometry sibling check each layer's bbox in turn and short-circuit on first
+        ///   hit, so layered runs hit-test identically to the unlayered original.
+        /// • <see cref="BoundsDrawingContextWalker.DrawGlyphRun"/> unions all per-layer
+        ///   bboxes; that union equals the original glyph's bbox by construction.
+        /// • TextBox/TextBlock selection routes through TextLine.GetCharacterHitFromDistance
+        ///   on managed metrics, never through the recorded MILCMD_DRAW_GLYPH_RUN walkers.
+        /// </remarks>
+        internal IReadOnlyList<ColorLayerEntry>? TryGetColorLayers()
+        {
+            if (_isColorLayer || _colorLayersTried)
+                return _colorLayers;
+
+            _colorLayersTried = true;
+
+            if (_glyphTypeface == null || !_glyphTypeface.IsColorFont)
+                return null;
+
+            int glyphCount = GlyphCount;
+            if (glyphCount == 0)
+                return null;
+
+            ushort[] indices = CopyToArray(_glyphIndices, glyphCount);
+            float[] advances = new float[glyphCount];
+            for (int i = 0; i < glyphCount; i++)
+                advances[i] = (float)_advanceWidths[i];
+
+            float[]? offsetsXY = null;
+            if (_glyphOffsets != null && _glyphOffsets.Count != 0)
+            {
+                offsetsXY = new float[2 * glyphCount];
+                for (int i = 0; i < glyphCount; i++)
+                {
+                    offsetsXY[2 * i] = (float)_glyphOffsets[i].X;
+                    offsetsXY[2 * i + 1] = (float)_glyphOffsets[i].Y;
+                }
+            }
+
+            List<MS.Internal.Text.TextInterface.ColorGlyphRunLayer>? rawLayers;
+            unsafe
+            {
+                MS.Internal.Text.TextInterface.FontFace fontFaceDWrite = _glyphTypeface.FontDWrite.GetFontFace();
+                try
+                {
+                    void* rawFactory = (void*)MS.Internal.FontCache.DWriteFactory.Instance.DWriteFactory;
+                    void* rawFontFace = (void*)fontFaceDWrite.DWriteFontFaceNoAddRef;
+
+                    rawLayers = MS.Internal.Text.TextInterface.ColorGlyphRunTranslator.TryTranslate(
+                        rawFactory,
+                        rawFontFace,
+                        (float)_baselineOrigin.X,
+                        (float)_baselineOrigin.Y,
+                        (float)_renderingEmSize,
+                        glyphCount,
+                        indices,
+                        advances,
+                        offsetsXY,
+                        (uint)_bidiLevel,
+                        IsSideways,
+                        DWriteMeasuringMode);
+                }
+                finally
+                {
+                    fontFaceDWrite.Release();
+                }
+            }
+
+            if (rawLayers == null || rawLayers.Count == 0)
+                return null;
+
+            var result = new List<ColorLayerEntry>(rawLayers.Count);
+            foreach (var raw in rawLayers)
+                result.Add(new ColorLayerEntry(raw.ArgbColor, raw.UseForegroundColor, BuildLayerGlyphRun(raw)));
+
+            _colorLayers = result;
+            return result;
+        }
+
+        private GlyphRun BuildLayerGlyphRun(MS.Internal.Text.TextInterface.ColorGlyphRunLayer raw)
+        {
+            int n = raw.GlyphIndices.Length;
+
+            double[] advances = new double[n];
+            for (int i = 0; i < n; i++)
+                advances[i] = raw.GlyphAdvances[i];
+
+            Point[]? offsets = null;
+            if (raw.GlyphOffsets != null)
+            {
+                offsets = new Point[n];
+                for (int i = 0; i < n; i++)
+                    offsets[i] = new Point(raw.GlyphOffsets[2 * i], raw.GlyphOffsets[2 * i + 1]);
+            }
+
+            var layer = new GlyphRun(_pixelsPerDip);
+            layer._isColorLayer = true;
+            layer._colorLayersTried = true;
+            layer.Initialize(
+                _glyphTypeface,
+                _bidiLevel,
+                IsSideways,
+                _renderingEmSize,
+                _pixelsPerDip,
+                raw.GlyphIndices,
+                _baselineOrigin,
+                advances,
+                offsets,
+                characters: null,
+                deviceFontName: null,
+                clusterMap: null,
+                caretStops: null,
+                language: null,
+                _textFormattingMode);
+            return layer;
+        }
+
+        private static ushort[] CopyToArray(IList<ushort> source, int count)
+        {
+            if (source is ushort[] arr && arr.Length == count) return arr;
+            var copy = new ushort[count];
+            for (int i = 0; i < count; i++) copy[i] = source[i];
+            return copy;
+        }
+
+        private MS.Internal.Interop.DWrite.DWRITE_MEASURING_MODE DWriteMeasuringMode
+        {
+            get
+            {
+                return _textFormattingMode switch
+                {
+                    TextFormattingMode.Display => MS.Internal.Interop.DWrite.DWRITE_MEASURING_MODE.DWRITE_MEASURING_MODE_GDI_CLASSIC,
+                    _ => MS.Internal.Interop.DWrite.DWRITE_MEASURING_MODE.DWRITE_MEASURING_MODE_NATURAL,
+                };
+            }
+        }
+
+        // True for synthetic per-layer GlyphRuns. Prevents infinite recursion in TryGetColorLayers.
+        private bool _isColorLayer;
+        private bool _colorLayersTried;
+        private IReadOnlyList<ColorLayerEntry>? _colorLayers;
+
+        // Frozen SolidColorBrush per ARGB, shared across all GlyphRuns. Color emoji use a
+        // very small palette (the CPAL table is typically < 32 entries), so an unbounded
+        // dictionary keyed by 32-bit ARGB stays tiny in practice and avoids re-allocating
+        // a Brush per layer per draw call.
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<uint, Brush> s_colorLayerBrushes = new();
+
+        internal static Brush GetOrCreateColorLayerBrush(uint argb)
+        {
+            return s_colorLayerBrushes.GetOrAdd(argb, CreateFrozenSolidBrush);
+        }
+
+        private static Brush CreateFrozenSolidBrush(uint argb)
+        {
+            byte a = (byte)((argb >> 24) & 0xFF);
+            byte r = (byte)((argb >> 16) & 0xFF);
+            byte g = (byte)((argb >> 8) & 0xFF);
+            byte b = (byte)(argb & 0xFF);
+            var brush = new SolidColorBrush(Color.FromArgb(a, r, g, b));
+            brush.Freeze();
+            return brush;
+        }
+
+        #endregion Color glyph decomposition
+#nullable restore
+
         #region DUCE.IResource implementation
 
 

@@ -985,6 +985,39 @@ namespace System.Windows.Media
         {
             return FontDWrite.HasCharacter(unicodeValue);
         }
+
+        /// <summary>
+        /// Returns true when the font has color tables (COLR/CPAL, sbix, CBDT/CBLC, SVG).
+        /// Queried once per <see cref="GlyphTypeface"/> via IDWriteFontFace2::IsColorFont.
+        /// Returns false silently if IDWriteFontFace2 isn't available.
+        /// </summary>
+        internal bool IsColorFont
+        {
+            get
+            {
+                CheckInitialized();
+
+                if (_isColorFont == null)
+                {
+                    bool isColor = false;
+                    MS.Internal.Text.TextInterface.FontFace fontFaceDWrite = _font.GetFontFace();
+                    try
+                    {
+                        unsafe
+                        {
+                            isColor = MS.Internal.Text.TextInterface.ColorGlyphRunTranslator.IsColorFont(
+                                (void*)fontFaceDWrite.DWriteFontFaceNoAddRef);
+                        }
+                    }
+                    finally
+                    {
+                        fontFaceDWrite.Release();
+                    }
+                    _isColorFont = isColor;
+                }
+                return _isColorFont.Value;
+            }
+        }
         
         internal MS.Internal.Text.TextInterface.Font FontDWrite
         {
@@ -1967,6 +2000,9 @@ namespace System.Windows.Media
         private StyleSimulations            _styleSimulations;
 
         private MS.Internal.Text.TextInterface.Font     _font;
+
+        // null = not yet queried. Cached so we only hit IDWriteFontFace2::IsColorFont once per typeface.
+        private bool? _isColorFont;
 
         private FontSource                  _fontSource;
 

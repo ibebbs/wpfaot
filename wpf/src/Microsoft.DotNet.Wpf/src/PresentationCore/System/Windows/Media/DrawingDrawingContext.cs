@@ -1081,6 +1081,28 @@ namespace System.Windows.Media
                 return;
             }
 
+            // Color emoji path: decompose into per-layer monochrome runs and emit a GlyphRunDrawing per layer.
+            var colorLayers = glyphRun.TryGetColorLayers();
+            if (colorLayers != null)
+            {
+                foreach (var layer in colorLayers)
+                {
+                    Brush layerBrush = layer.UseForegroundColor
+                        ? foregroundBrush
+                        : GlyphRun.GetOrCreateColorLayerBrush(layer.Argb);
+
+                    var layerDrawing = new GlyphRunDrawing
+                    {
+                        CanBeInheritanceContext = CanBeInheritanceContext,
+                        ForegroundBrush = layerBrush,
+                        GlyphRun = layer.Layer
+                    };
+                    SetupNewFreezable(layerDrawing, layerBrush.IsFrozen);
+                    AddDrawing(layerDrawing);
+                }
+                return;
+            }
+
             // Add a GlyphRunDrawing to the Drawing graph
 
             GlyphRunDrawing glyphRunDrawing = new GlyphRunDrawing
@@ -1103,6 +1125,7 @@ namespace System.Windows.Media
 
             AddDrawing(glyphRunDrawing);
         }
+
 
         /// <summary>
         /// Dispose() closes this DrawingContext for any further additions, and
