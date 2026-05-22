@@ -1771,16 +1771,32 @@ namespace System.Windows.Media
             if (glyphCount == 0)
                 return null;
 
-            var walker = new MS.Internal.Text.TextInterface.ColorGlyphPaintTreeWalker(_glyphTypeface, _renderingEmSize);
+            // The per-glyph Drawing for a (glyphIndex, fontEmSize) pair is invariant — it
+            // depends only on the COLR table and the rendering size, not on the GlyphRun's
+            // position or surrounding context. Cache it on the typeface so re-layouts and
+            // animations don't re-walk the paint tree on every frame.
             var perGlyph = new System.Collections.Generic.List<(Drawing Drawing, Point Position)>(glyphCount);
 
+            MS.Internal.Text.TextInterface.ColorGlyphPaintTreeWalker? walker = null;
             double cumulativeAdvance = 0;
             unsafe
             {
                 var reader = (MS.Internal.Interop.DWrite.IDWritePaintReader*)paintReaderPtr.ToPointer();
                 for (int i = 0; i < glyphCount; i++)
                 {
-                    Drawing? glyphDrawing = walker.BuildGlyphDrawing(reader, _glyphIndices[i]);
+                    uint glyphIdx = _glyphIndices[i];
+                    Drawing? glyphDrawing;
+                    if (_glyphTypeface.TryGetCachedColorGlyphDrawingV1(glyphIdx, _renderingEmSize, out glyphDrawing))
+                    {
+                        MS.Internal.Text.TextInterface.ColorEmojiPerf.IncDrawingCacheHit();
+                    }
+                    else
+                    {
+                        MS.Internal.Text.TextInterface.ColorEmojiPerf.IncDrawingCacheMiss();
+                        walker ??= new MS.Internal.Text.TextInterface.ColorGlyphPaintTreeWalker(_glyphTypeface, _renderingEmSize);
+                        glyphDrawing = walker.BuildGlyphDrawing(reader, glyphIdx);
+                        _glyphTypeface.CacheColorGlyphDrawingV1(glyphIdx, _renderingEmSize, glyphDrawing);
+                    }
                     if (glyphDrawing == null)
                     {
                         // Mixed run — at least one glyph lacks a v1 representation. Bail out so

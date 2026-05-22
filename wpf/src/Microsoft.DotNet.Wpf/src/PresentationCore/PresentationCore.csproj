@@ -285,6 +285,7 @@
     <Compile Include="MS\Internal\Shaping\Substitution.cs" />
     <Compile Include="MS\Internal\Shaping\TypefaceMap.cs" />
     <Compile Include="MS\Internal\Shaping\UshortList2.cs" />
+    <Compile Include="MS\Internal\Text\TextInterface\ColorEmojiPerf.cs" />
     <Compile Include="MS\Internal\Text\TextInterface\ColorGlyphPaintTreeWalker.cs" />
     <Compile Include="MS\Internal\Text\TextInterface\ColorGlyphRunTranslator.cs" />
     <Compile Include="MS\Internal\Text\TextInterface\ColrV1Diagnostics.cs" />

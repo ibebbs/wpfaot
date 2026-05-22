@@ -8,6 +8,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
 using MS.Internal.Interop.DWrite;
@@ -41,6 +42,11 @@ namespace MS.Internal.Text.TextInterface
         private readonly System.Windows.Media.GlyphTypeface _typeface;
         private readonly double _fontEmSize; // DIPs per em — the multiplier from em-units to DIPs.
 
+        // Within one paint-tree walk the same glyph index is often referenced by many
+        // PaintGlyph operations (e.g. the smiley body shape with 15+ gradient overlays).
+        // Cache the geometry so ComputeGlyphOutline runs once per unique sub-glyph per walk.
+        private Dictionary<uint, Geometry>? _outlineCache;
+
         internal ColorGlyphPaintTreeWalker(System.Windows.Media.GlyphTypeface typeface, double fontEmSize)
         {
             _typeface = typeface;
@@ -54,35 +60,45 @@ namespace MS.Internal.Text.TextInterface
         /// </summary>
         internal unsafe System.Windows.Media.Drawing? BuildGlyphDrawing(IDWritePaintReader* reader, uint glyphIndex)
         {
-            DWRITE_PAINT_ELEMENT element = default;
-            D2D_RECT_F clipBox = default;
-            int hr = reader->SetCurrentGlyph(glyphIndex, &element, PAINT_ELEMENT_SIZE, &clipBox, null);
-            if (hr != 0)
+            long startTicks = Stopwatch.GetTimestamp();
+            try
             {
-                ColrV1Diagnostics.Log($"BuildGlyphDrawing(glyph={glyphIndex}): SetCurrentGlyph hr=0x{hr:X}");
-                return null;
-            }
-            ColrV1Diagnostics.Log($"BuildGlyphDrawing(glyph={glyphIndex}): root={element.paintType}, clipBox=({clipBox.left},{clipBox.top},{clipBox.right},{clipBox.bottom}), em={_fontEmSize}");
-            if (element.paintType == DWRITE_PAINT_TYPE.DWRITE_PAINT_TYPE_NONE) return null;
-
-            var group = new DrawingGroup();
-            using (var dc = group.Open())
-            {
-                Geometry? clipGeometry = null;
-                if (!IsEmptyRect(clipBox))
+                DWRITE_PAINT_ELEMENT element = default;
+                D2D_RECT_F clipBox = default;
+                int hr = reader->SetCurrentGlyph(glyphIndex, &element, PAINT_ELEMENT_SIZE, &clipBox, null);
+                if (hr != 0)
                 {
-                    clipGeometry = new RectangleGeometry(ToDipRect(clipBox));
-                    clipGeometry.Freeze();
-                    dc.PushClip(clipGeometry);
+                    if (ColrV1Diagnostics.Enabled) ColrV1Diagnostics.Log($"BuildGlyphDrawing(glyph={glyphIndex}): SetCurrentGlyph hr=0x{hr:X}");
+                    return null;
                 }
+                if (ColrV1Diagnostics.Enabled) ColrV1Diagnostics.Log($"BuildGlyphDrawing(glyph={glyphIndex}): root={element.paintType}, clipBox=({clipBox.left},{clipBox.top},{clipBox.right},{clipBox.bottom}), em={_fontEmSize}");
+                if (element.paintType == DWRITE_PAINT_TYPE.DWRITE_PAINT_TYPE_NONE) return null;
 
-                WalkPaintElement(reader, ref element, dc);
+                ColorEmojiPerf.IncBuildGlyph();
 
-                if (clipGeometry != null) dc.Pop();
+                var group = new DrawingGroup();
+                using (var dc = group.Open())
+                {
+                    Geometry? clipGeometry = null;
+                    if (!IsEmptyRect(clipBox))
+                    {
+                        clipGeometry = new RectangleGeometry(ToDipRect(clipBox));
+                        clipGeometry.Freeze();
+                        dc.PushClip(clipGeometry);
+                    }
+
+                    WalkPaintElement(reader, ref element, dc);
+
+                    if (clipGeometry != null) dc.Pop();
+                }
+                group.Freeze();
+                if (ColrV1Diagnostics.Enabled) ColrV1Diagnostics.Log($"BuildGlyphDrawing(glyph={glyphIndex}): result bounds={group.Bounds}");
+                return group;
             }
-            group.Freeze();
-            ColrV1Diagnostics.Log($"BuildGlyphDrawing(glyph={glyphIndex}): result bounds={group.Bounds}");
-            return group;
+            finally
+            {
+                ColorEmojiPerf.AddBuildTicks(Stopwatch.GetTimestamp() - startTicks);
+            }
         }
 
         /// <summary>
@@ -92,7 +108,8 @@ namespace MS.Internal.Text.TextInterface
         /// </summary>
         private unsafe void WalkPaintElement(IDWritePaintReader* reader, ref DWRITE_PAINT_ELEMENT element, DrawingContext dc)
         {
-            ColrV1Diagnostics.Log($"  WalkPaintElement: {element.paintType}");
+            ColorEmojiPerf.IncPaintElement();
+            if (ColrV1Diagnostics.Enabled) ColrV1Diagnostics.Log($"  WalkPaintElement: {element.paintType}");
             switch (element.paintType)
             {
                 case DWRITE_PAINT_TYPE.DWRITE_PAINT_TYPE_LAYERS:
@@ -101,7 +118,7 @@ namespace MS.Internal.Text.TextInterface
 
                 case DWRITE_PAINT_TYPE.DWRITE_PAINT_TYPE_SOLID_GLYPH:
                     {
-                        ColrV1Diagnostics.Log($"    SOLID_GLYPH: glyph={element.solidGlyph.glyphIndex} value=({element.solidGlyph.color.value.r:F2},{element.solidGlyph.color.value.g:F2},{element.solidGlyph.color.value.b:F2},{element.solidGlyph.color.value.a:F2}) palIx={element.solidGlyph.color.paletteEntryIndex} mult={element.solidGlyph.color.alphaMultiplier:F3} attr={element.solidGlyph.color.colorAttributes}");
+                        if (ColrV1Diagnostics.Enabled) ColrV1Diagnostics.Log($"    SOLID_GLYPH: glyph={element.solidGlyph.glyphIndex} value=({element.solidGlyph.color.value.r:F2},{element.solidGlyph.color.value.g:F2},{element.solidGlyph.color.value.b:F2},{element.solidGlyph.color.value.a:F2}) palIx={element.solidGlyph.color.paletteEntryIndex} mult={element.solidGlyph.color.alphaMultiplier:F3} attr={element.solidGlyph.color.colorAttributes}");
                         var brush = SolidBrush(element.solidGlyph.color);
                         EmitGlyphFill(element.solidGlyph.glyphIndex, brush, dc);
                     }
@@ -110,12 +127,12 @@ namespace MS.Internal.Text.TextInterface
                 case DWRITE_PAINT_TYPE.DWRITE_PAINT_TYPE_GLYPH:
                     {
                         uint shapeGlyph = element.glyph.glyphIndex;
-                        ColrV1Diagnostics.Log($"    GLYPH: glyph={shapeGlyph} (reading child brush)");
+                        if (ColrV1Diagnostics.Enabled) ColrV1Diagnostics.Log($"    GLYPH: glyph={shapeGlyph} (reading child brush)");
                         Brush? brush = ReadChildAsBrush(reader);
                         if (brush != null)
                             EmitGlyphFill(shapeGlyph, brush, dc);
                         else
-                            ColrV1Diagnostics.Log($"    GLYPH: ReadChildAsBrush returned null");
+                            if (ColrV1Diagnostics.Enabled) ColrV1Diagnostics.Log($"    GLYPH: ReadChildAsBrush returned null");
                     }
                     break;
 
@@ -151,7 +168,7 @@ namespace MS.Internal.Text.TextInterface
                             m.dx * _fontEmSize, m.dy * _fontEmSize);
                         var transform = new MatrixTransform(matrixDip);
                         transform.Freeze();
-                        ColrV1Diagnostics.Log($"    TRANSFORM: m=[{m.m11:F3},{m.m12:F3},{m.m21:F3},{m.m22:F3}] t=({m.dx:F3},{m.dy:F3})em → matrixDip={matrixDip}");
+                        if (ColrV1Diagnostics.Enabled) ColrV1Diagnostics.Log($"    TRANSFORM: m=[{m.m11:F3},{m.m12:F3},{m.m21:F3},{m.m22:F3}] t=({m.dx:F3},{m.dy:F3})em → matrixDip={matrixDip}");
                         dc.PushTransform(transform);
 
                         if (TryMoveToFirstChild(reader, out var child))
@@ -211,25 +228,48 @@ namespace MS.Internal.Text.TextInterface
             // glyph-local DIPs with the baseline at (0, 0) and Y-down (WPF) convention.
             if (glyphIndex > ushort.MaxValue)
             {
-                ColrV1Diagnostics.Log($"  EmitGlyphFill skipped: glyphIndex {glyphIndex} > ushort.MaxValue");
+                if (ColrV1Diagnostics.Enabled) ColrV1Diagnostics.Log($"  EmitGlyphFill skipped: glyphIndex {glyphIndex} > ushort.MaxValue");
                 return;
             }
             try
             {
-                Geometry outline = _typeface.ComputeGlyphOutline((ushort)glyphIndex, sideways: false, renderingEmSize: _fontEmSize);
-                if (outline == null)
-                {
-                    ColrV1Diagnostics.Log($"  EmitGlyphFill: ComputeGlyphOutline({glyphIndex}) returned null");
-                    return;
-                }
-                if (outline.IsFrozen == false) outline.Freeze();
-                ColrV1Diagnostics.Log($"  EmitGlyphFill: glyph {glyphIndex}, bounds={outline.Bounds}, brush={brush.GetType().Name}");
+                Geometry? outline = GetCachedGlyphOutline(glyphIndex);
+                if (outline == null) return;
+                if (ColrV1Diagnostics.Enabled) ColrV1Diagnostics.Log($"  EmitGlyphFill: glyph {glyphIndex}, brush={brush.GetType().Name}");
                 dc.DrawGeometry(brush, pen: null, outline);
             }
             catch (Exception ex)
             {
-                ColrV1Diagnostics.Log($"  EmitGlyphFill: glyph {glyphIndex} threw {ex.GetType().Name}: {ex.Message}");
+                if (ColrV1Diagnostics.Enabled) ColrV1Diagnostics.Log($"  EmitGlyphFill: glyph {glyphIndex} threw {ex.GetType().Name}: {ex.Message}");
             }
+        }
+
+        /// <summary>
+        /// Returns the cached <see cref="Geometry"/> for the given sub-glyph index at this
+        /// walker's em-size, computing and caching it on first encounter. The cache is the
+        /// walker's own instance state, so it amortises ComputeGlyphOutline across all the
+        /// PaintGlyph operations within one paint-tree walk.
+        /// </summary>
+        private Geometry? GetCachedGlyphOutline(uint glyphIndex)
+        {
+            _outlineCache ??= new Dictionary<uint, Geometry>(8);
+            if (_outlineCache.TryGetValue(glyphIndex, out var cached))
+            {
+                ColorEmojiPerf.IncOutlineCacheHit();
+                return cached;
+            }
+            ColorEmojiPerf.IncOutlineCacheMiss();
+            long t0 = Stopwatch.GetTimestamp();
+            Geometry outline = _typeface.ComputeGlyphOutline((ushort)glyphIndex, sideways: false, renderingEmSize: _fontEmSize);
+            ColorEmojiPerf.AddOutlineTicks(Stopwatch.GetTimestamp() - t0);
+            if (outline == null)
+            {
+                if (ColrV1Diagnostics.Enabled) ColrV1Diagnostics.Log($"  GetCachedGlyphOutline: ComputeGlyphOutline({glyphIndex}) returned null");
+                return null;
+            }
+            if (!outline.IsFrozen) outline.Freeze();
+            _outlineCache[glyphIndex] = outline;
+            return outline;
         }
 
         /// <summary>
@@ -259,11 +299,11 @@ namespace MS.Internal.Text.TextInterface
         /// </summary>
         private unsafe Brush? ResolveBrush(IDWritePaintReader* reader, ref DWRITE_PAINT_ELEMENT element, Matrix brushTransform)
         {
-            ColrV1Diagnostics.Log($"    ResolveBrush: {element.paintType}");
+            if (ColrV1Diagnostics.Enabled) ColrV1Diagnostics.Log($"    ResolveBrush: {element.paintType}");
             switch (element.paintType)
             {
                 case DWRITE_PAINT_TYPE.DWRITE_PAINT_TYPE_SOLID:
-                    ColrV1Diagnostics.Log($"      SOLID: value=({element.solid.value.r:F2},{element.solid.value.g:F2},{element.solid.value.b:F2},{element.solid.value.a:F2}) palIx={element.solid.paletteEntryIndex} mult={element.solid.alphaMultiplier:F3} attr={element.solid.colorAttributes}");
+                    if (ColrV1Diagnostics.Enabled) ColrV1Diagnostics.Log($"      SOLID: value=({element.solid.value.r:F2},{element.solid.value.g:F2},{element.solid.value.b:F2},{element.solid.value.a:F2}) palIx={element.solid.paletteEntryIndex} mult={element.solid.alphaMultiplier:F3} attr={element.solid.colorAttributes}");
                     return SolidBrush(element.solid);
 
                 case DWRITE_PAINT_TYPE.DWRITE_PAINT_TYPE_LINEAR_GRADIENT:
@@ -284,7 +324,7 @@ namespace MS.Internal.Text.TextInterface
                         var m = element.transform;
                         var local = new Matrix(m.m11, m.m12, m.m21, m.m22, m.dx, m.dy);
                         var composed = local * brushTransform;
-                        ColrV1Diagnostics.Log($"      TRANSFORM (brush): m=[{m.m11:F3},{m.m12:F3},{m.m21:F3},{m.m22:F3}] t=({m.dx:F3},{m.dy:F3})em → composed={composed}");
+                        if (ColrV1Diagnostics.Enabled) ColrV1Diagnostics.Log($"      TRANSFORM (brush): m=[{m.m11:F3},{m.m12:F3},{m.m21:F3},{m.m22:F3}] t=({m.dx:F3},{m.dy:F3})em → composed={composed}");
                         if (TryMoveToFirstChild(reader, out var trChild))
                         {
                             var b = ResolveBrush(reader, ref trChild, composed);
@@ -311,6 +351,7 @@ namespace MS.Internal.Text.TextInterface
 
         private SolidColorBrush SolidBrush(DWRITE_PAINT_COLOR c)
         {
+            ColorEmojiPerf.IncBrushBuilt();
             var argb = ToArgb(c);
             byte a = (byte)((argb >> 24) & 0xFF);
             byte r = (byte)((argb >> 16) & 0xFF);
@@ -323,6 +364,7 @@ namespace MS.Internal.Text.TextInterface
 
         private unsafe LinearGradientBrush LinearBrush(IDWritePaintReader* reader, in PAINT_LINEAR_GRADIENT g, Matrix brushTransform)
         {
+            ColorEmojiPerf.IncBrushBuilt();
             // Gradient endpoints are in EM units (Y-up per OpenType COLR spec). Pre-multiply
             // by the brush-side PaintTransform accumulator (still in em-space), THEN convert to
             // DIPs with Y-flip.
@@ -332,7 +374,7 @@ namespace MS.Internal.Text.TextInterface
             var endPoint = EmPointToDip(p1);
 
             var stops = ReadGradientStops(reader, g.gradientStopCount);
-            ColrV1Diagnostics.Log($"      LinearBrush: em({g.x0:F3},{g.y0:F3})→({g.x1:F3},{g.y1:F3}) xformed em({p0.X:F3},{p0.Y:F3})→({p1.X:F3},{p1.Y:F3}) DIP{startPoint}→{endPoint} stops={stops.Count}");
+            if (ColrV1Diagnostics.Enabled) ColrV1Diagnostics.Log($"      LinearBrush: em({g.x0:F3},{g.y0:F3})→({g.x1:F3},{g.y1:F3}) xformed em({p0.X:F3},{p0.Y:F3})→({p1.X:F3},{p1.Y:F3}) DIP{startPoint}→{endPoint} stops={stops.Count}");
             var brush = new LinearGradientBrush(stops, startPoint, endPoint)
             {
                 MappingMode = BrushMappingMode.Absolute,
@@ -344,6 +386,7 @@ namespace MS.Internal.Text.TextInterface
 
         private unsafe RadialGradientBrush RadialBrush(IDWritePaintReader* reader, in PAINT_RADIAL_GRADIENT g, Matrix brushTransform)
         {
+            ColorEmojiPerf.IncBrushBuilt();
             // Em-space coords (Y-up) → DIP (Y-down). The brush-side PaintTransform maps the
             // canonical gradient frame onto the glyph; we apply it to centre/origin and use
             // the matrix's scale to also scale the radius.
@@ -359,7 +402,7 @@ namespace MS.Internal.Text.TextInterface
             double radius = g.radius1 * radiusScale * _fontEmSize;
 
             var stops = ReadGradientStops(reader, g.gradientStopCount);
-            ColrV1Diagnostics.Log($"      RadialBrush: em c=({g.x1:F3},{g.y1:F3}) r={g.radius1:F3} xformed em=({endCenterEm.X:F3},{endCenterEm.Y:F3}) r×{radiusScale:F3} → DIP center={center} radius={radius:F2} stops={stops.Count}");
+            if (ColrV1Diagnostics.Enabled) ColrV1Diagnostics.Log($"      RadialBrush: em c=({g.x1:F3},{g.y1:F3}) r={g.radius1:F3} xformed em=({endCenterEm.X:F3},{endCenterEm.Y:F3}) r×{radiusScale:F3} → DIP center={center} radius={radius:F2} stops={stops.Count}");
             var brush = new RadialGradientBrush(stops)
             {
                 MappingMode = BrushMappingMode.Absolute,

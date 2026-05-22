@@ -2048,6 +2048,30 @@ namespace System.Windows.Media
         private IntPtr _paintReader;
         private bool _paintReaderChecked;
 
+        // Cached per-glyph COLRv1 Drawings keyed by (glyph index, em size in DIPs). Lives for
+        // the lifetime of this GlyphTypeface — WPF often constructs many short-lived GlyphRuns
+        // referring to the same emoji, so the cache is what keeps interactive scrolling /
+        // animation cheap. Entries with value == null mean "checked, no v1 representation".
+        private System.Collections.Concurrent.ConcurrentDictionary<(uint glyphIndex, double emSize), Drawing?>? _colorDrawingV1Cache;
+
+        internal bool TryGetCachedColorGlyphDrawingV1(uint glyphIndex, double emSize, out Drawing? drawing)
+        {
+            if (_colorDrawingV1Cache == null) { drawing = null; return false; }
+            return _colorDrawingV1Cache.TryGetValue((glyphIndex, emSize), out drawing);
+        }
+
+        internal void CacheColorGlyphDrawingV1(uint glyphIndex, double emSize, Drawing? drawing)
+        {
+            var cache = _colorDrawingV1Cache;
+            if (cache == null)
+            {
+                cache = new System.Collections.Concurrent.ConcurrentDictionary<(uint, double), Drawing?>();
+                System.Threading.Interlocked.CompareExchange(ref _colorDrawingV1Cache, cache, null);
+                cache = _colorDrawingV1Cache!;
+            }
+            cache[(glyphIndex, emSize)] = drawing;
+        }
+
         private FontSource                  _fontSource;
 
 
