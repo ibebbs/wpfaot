@@ -1081,7 +1081,15 @@ namespace System.Windows.Media
                 return;
             }
 
-            // Color emoji path: decompose into per-layer monochrome runs and emit a GlyphRunDrawing per layer.
+            // COLRv1 path (Win11 22H2+): use the full paint tree as a sub-drawing.
+            var colorDrawingV1 = glyphRun.TryGetColorDrawingV1();
+            if (colorDrawingV1 != null)
+            {
+                AddDrawing(colorDrawingV1);
+                return;
+            }
+
+            // COLRv0 path: decompose into per-layer monochrome runs and emit a GlyphRunDrawing per layer.
             var colorLayers = glyphRun.TryGetColorLayers();
             if (colorLayers != null)
             {

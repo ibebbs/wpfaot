@@ -1018,6 +1018,46 @@ namespace System.Windows.Media
                 return _isColorFont.Value;
             }
         }
+
+        /// <summary>
+        /// Returns an IDWritePaintReader pointer (as IntPtr) for COLRv1 paint trees, or
+        /// IntPtr.Zero on systems without IDWriteFontFace7 (pre-Win11 22H2) or for fonts
+        /// without a COLR v1 table. The reader is cached on this <see cref="GlyphTypeface"/>
+        /// and released when the typeface is finalized.
+        /// </summary>
+        internal IntPtr GetPaintReader()
+        {
+            CheckInitialized();
+
+            if (!_paintReaderChecked)
+            {
+                MS.Internal.Text.TextInterface.FontFace fontFaceDWrite = _font.GetFontFace();
+                try
+                {
+                    unsafe
+                    {
+                        _paintReader = MS.Internal.Text.TextInterface.ColorGlyphRunTranslator.TryCreatePaintReader(
+                            (void*)fontFaceDWrite.DWriteFontFaceNoAddRef);
+                    }
+                }
+                finally
+                {
+                    fontFaceDWrite.Release();
+                }
+                _paintReaderChecked = true;
+            }
+            return _paintReader;
+        }
+
+        ~GlyphTypeface()
+        {
+            // Release the cached paint reader (if any) when the typeface is GC'd.
+            if (_paintReader != IntPtr.Zero)
+            {
+                MS.Internal.Text.TextInterface.ColorGlyphRunTranslator.ReleasePaintReader(_paintReader);
+                _paintReader = IntPtr.Zero;
+            }
+        }
         
         internal MS.Internal.Text.TextInterface.Font FontDWrite
         {
@@ -2003,6 +2043,10 @@ namespace System.Windows.Media
 
         // null = not yet queried. Cached so we only hit IDWriteFontFace2::IsColorFont once per typeface.
         private bool? _isColorFont;
+
+        // COLRv1 paint reader (Win11 22H2+). IntPtr.Zero if unavailable. Released in the finalizer.
+        private IntPtr _paintReader;
+        private bool _paintReaderChecked;
 
         private FontSource                  _fontSource;
 

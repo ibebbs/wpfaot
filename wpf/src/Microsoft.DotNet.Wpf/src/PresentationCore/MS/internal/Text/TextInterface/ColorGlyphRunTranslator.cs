@@ -39,8 +39,57 @@ namespace MS.Internal.Text.TextInterface
         private static readonly Guid IID_IDWriteFontFace2 = new Guid(
             0xd8b768ff, 0x64bc, 0x4e66, 0x98, 0x2b, 0xec, 0x8e, 0x87, 0xf6, 0x93, 0xf7);
 
+        // IDWriteFontFace7 IID: 3945B85B-BC95-40F7-B72C-8B73BFC7E13B (Win11 22H2+)
+        private static readonly Guid IID_IDWriteFontFace7 = new Guid(
+            0x3945B85B, 0xBC95, 0x40F7, 0xB7, 0x2C, 0x8B, 0x73, 0xBF, 0xC7, 0xE1, 0x3B);
+
         // DWRITE_E_NOCOLOR — returned by TranslateColorGlyphRun when the run has no color tables.
         private const int DWRITE_E_NOCOLOR = unchecked((int)0x88985003);
+
+        /// <summary>
+        /// Attempts to obtain a COLRv1 paint reader via IDWriteFontFace7::CreatePaintReader.
+        /// Returns IntPtr.Zero when the OS doesn't expose IDWriteFontFace7 (pre-Win11 22H2),
+        /// the font doesn't have a COLR paint tree, or the paint feature level is below v1.
+        /// Caller owns the returned reader and must Release() when finished.
+        /// </summary>
+        internal static IntPtr TryCreatePaintReader(void* fontFace)
+        {
+            if (fontFace == null) return IntPtr.Zero;
+
+            IDWriteFontFace7* face7 = null;
+            Guid iid = IID_IDWriteFontFace7;
+            int hr = ((IDWriteFontFace*)fontFace)->QueryInterface(&iid, (void**)&face7);
+            if (hr != 0 || face7 == null) return IntPtr.Zero;
+
+            try
+            {
+                var level = face7->GetPaintFeatureLevel(
+                    DWRITE_GLYPH_IMAGE_FORMATS.DWRITE_GLYPH_IMAGE_FORMATS_COLR_PAINT_TREE);
+                if ((int)level < (int)DWRITE_PAINT_FEATURE_LEVEL.DWRITE_PAINT_FEATURE_LEVEL_COLR_V1)
+                    return IntPtr.Zero;
+
+                IDWritePaintReader* reader = null;
+                hr = face7->CreatePaintReader(
+                    DWRITE_GLYPH_IMAGE_FORMATS.DWRITE_GLYPH_IMAGE_FORMATS_COLR_PAINT_TREE,
+                    DWRITE_PAINT_FEATURE_LEVEL.DWRITE_PAINT_FEATURE_LEVEL_COLR_V1,
+                    &reader);
+                if (hr != 0 || reader == null) return IntPtr.Zero;
+
+                return (IntPtr)reader;
+            }
+            finally
+            {
+                face7->Release();
+            }
+        }
+
+        /// <summary>Releases an IDWritePaintReader* previously returned by TryCreatePaintReader.</summary>
+        internal static void ReleasePaintReader(IntPtr paintReader)
+        {
+            if (paintReader == IntPtr.Zero) return;
+            var reader = (IDWritePaintReader*)paintReader.ToPointer();
+            reader->Release();
+        }
 
         /// <summary>Probes IDWriteFontFace2::IsColorFont. fontFace is a raw IDWriteFontFace*.</summary>
         internal static bool IsColorFont(void* fontFace)

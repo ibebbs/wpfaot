@@ -1744,6 +1744,88 @@ namespace System.Windows.Media
         }
 
         /// <summary>
+        /// COLRv1 path (Win11 22H2+). Returns a frozen Drawing that renders this entire glyph
+        /// run with COLR v1 paint trees (gradients, transforms, full colour fidelity), or null
+        /// when the path doesn't apply: synthetic layer run, no typeface, OS without
+        /// IDWriteFontFace7, font without a COLR v1 table, or any glyph in the run lacking a
+        /// v1 representation (in which case the caller should fall back to <see cref="TryGetColorLayers"/>
+        /// or to monochrome rendering).
+        /// </summary>
+        internal Drawing? TryGetColorDrawingV1()
+        {
+            if (_isColorLayer || _colorDrawingV1Tried)
+                return _colorDrawingV1;
+
+            _colorDrawingV1Tried = true;
+
+            if (_glyphTypeface == null)
+                return null;
+            if (!_glyphTypeface.IsColorFont)
+                return null;
+
+            IntPtr paintReaderPtr = _glyphTypeface.GetPaintReader();
+            if (paintReaderPtr == IntPtr.Zero)
+                return null;
+
+            int glyphCount = GlyphCount;
+            if (glyphCount == 0)
+                return null;
+
+            var walker = new MS.Internal.Text.TextInterface.ColorGlyphPaintTreeWalker(_glyphTypeface, _renderingEmSize);
+            var perGlyph = new System.Collections.Generic.List<(Drawing Drawing, Point Position)>(glyphCount);
+
+            double cumulativeAdvance = 0;
+            unsafe
+            {
+                var reader = (MS.Internal.Interop.DWrite.IDWritePaintReader*)paintReaderPtr.ToPointer();
+                for (int i = 0; i < glyphCount; i++)
+                {
+                    Drawing? glyphDrawing = walker.BuildGlyphDrawing(reader, _glyphIndices[i]);
+                    if (glyphDrawing == null)
+                    {
+                        // Mixed run — at least one glyph lacks a v1 representation. Bail out so
+                        // the caller falls back to COLRv0 layers (which decompose differently).
+                        return null;
+                    }
+
+                    double offsetX = 0, offsetY = 0;
+                    if (_glyphOffsets != null && _glyphOffsets.Count != 0)
+                    {
+                        offsetX = _glyphOffsets[i].X;
+                        offsetY = _glyphOffsets[i].Y;
+                    }
+
+                    Point pos = new Point(
+                        _baselineOrigin.X + cumulativeAdvance + offsetX,
+                        _baselineOrigin.Y + offsetY);
+                    perGlyph.Add((glyphDrawing, pos));
+
+                    cumulativeAdvance += _advanceWidths[i];
+                }
+            }
+
+            // Compose into a single DrawingGroup of translated per-glyph drawings.
+            var group = new DrawingGroup();
+            using (var dc = group.Open())
+            {
+                foreach (var (glyphDrawing, pos) in perGlyph)
+                {
+                    var translate = new TranslateTransform(pos.X, pos.Y);
+                    translate.Freeze();
+                    dc.PushTransform(translate);
+                    dc.DrawDrawing(glyphDrawing);
+                    dc.Pop();
+                }
+            }
+            group.Freeze();
+            _colorDrawingV1 = group;
+            return group;
+        }
+
+        private bool _colorDrawingV1Tried;
+        private Drawing? _colorDrawingV1;
+
+        /// <summary>
         /// Returns this run's COLR/CPAL v0 color layers, or null when the run is monochrome
         /// (typeface has no color tables, or DWrite is too old to translate them, or this
         /// instance is itself a layer). Result is cached on first call.

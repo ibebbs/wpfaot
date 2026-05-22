@@ -229,10 +229,15 @@
     <Compile Include="MS\Internal\Ink\InkSerializedFormat\StrokeDescriptor.cs" />
     <Compile Include="MS\Internal\Ink\InkSerializedFormat\StrokeSerializer.cs" />
     <Compile Include="MS\Internal\Ink\InkSerializedFormat\TransformDescriptor.cs" />
+    <Compile Include="MS\Internal\Interop\DWrite\DWRITE_COLOR_COMPOSITE_MODE.cs" />
     <Compile Include="MS\Internal\Interop\DWrite\DWRITE_FONT_FACE_TYPE.cs" />
     <Compile Include="MS\Internal\Interop\DWrite\DWRITE_FONT_SIMULATIONS.cs" />
     <Compile Include="MS\Internal\Interop\DWrite\DWRITE_GLYPH_RUN.cs" />
     <Compile Include="MS\Internal\Interop\DWrite\DWRITE_MEASURING_MODE.cs" />
+    <Compile Include="MS\Internal\Interop\DWrite\DWRITE_PAINT_ATTRIBUTES.cs" />
+    <Compile Include="MS\Internal\Interop\DWrite\DWRITE_PAINT_ELEMENT.cs" />
+    <Compile Include="MS\Internal\Interop\DWrite\DWRITE_PAINT_FEATURE_LEVEL.cs" />
+    <Compile Include="MS\Internal\Interop\DWrite\DWRITE_PAINT_TYPE.cs" />
     <Compile Include="MS\Internal\Interop\DWrite\IDWriteColorGlyphRunEnumerator.cs" />
     <Compile Include="MS\Internal\Interop\DWrite\IDWriteFactory.cs" />
     <Compile Include="MS\Internal\Interop\DWrite\IDWriteFactory2.cs" />
@@ -240,8 +245,10 @@
     <Compile Include="MS\Internal\Interop\DWrite\IDWriteFontCollectionLoader.cs" />
     <Compile Include="MS\Internal\Interop\DWrite\IDWriteFontFace.cs" />
     <Compile Include="MS\Internal\Interop\DWrite\IDWriteFontFace2.cs" />
+    <Compile Include="MS\Internal\Interop\DWrite\IDWriteFontFace7.cs" />
     <Compile Include="MS\Internal\Interop\DWrite\IDWriteFontFile.cs" />
     <Compile Include="MS\Internal\Interop\DWrite\IDWriteFontFileLoader.cs" />
+    <Compile Include="MS\Internal\Interop\DWrite\IDWritePaintReader.cs" />
     <Compile Include="MS\Internal\Interop\DWrite\IDWriteTextAnalyzer.cs" />
     <Compile Include="MS\Internal\Interop\IUnknown.cs" />
     <Compile Include="MS\Internal\Interop\NativePointerCriticalHandle.cs" />
@@ -278,7 +285,9 @@
     <Compile Include="MS\Internal\Shaping\Substitution.cs" />
     <Compile Include="MS\Internal\Shaping\TypefaceMap.cs" />
     <Compile Include="MS\Internal\Shaping\UshortList2.cs" />
+    <Compile Include="MS\Internal\Text\TextInterface\ColorGlyphPaintTreeWalker.cs" />
     <Compile Include="MS\Internal\Text\TextInterface\ColorGlyphRunTranslator.cs" />
+    <Compile Include="MS\Internal\Text\TextInterface\ColrV1Diagnostics.cs" />
     <Compile Include="MS\Internal\Text\TextInterface\DWriteInterfaces.cs" />
     <Compile Include="MS\Internal\Text\TextInterface\DWriteLoader.cs" />
     <Compile Include="MS\Internal\Text\TextInterface\DWriteUtil.cs" />

@@ -742,7 +742,22 @@ namespace System.Windows.Media
             MediaTrace.DrawingContextOp.Trace("DrawGlyphRun(const)");
         #endif
 
-            // Color emoji path: decompose into per-layer monochrome runs and emit one record per layer.
+            // COLRv1 path (Win11 22H2+): full paint tree → single DrawDrawing record.
+            var colorDrawingV1 = glyphRun.TryGetColorDrawingV1();
+            if (colorDrawingV1 != null)
+            {
+                unsafe
+                {
+                    EnsureRenderData();
+                    MILCMD_DRAW_DRAWING colorV1Record = new MILCMD_DRAW_DRAWING(
+                        _renderData.AddDependentResource(colorDrawingV1));
+                    Debug.Assert(sizeof(MILCMD_DRAW_DRAWING) == 8);
+                    _renderData.WriteDataRecord(MILCMD.MilDrawDrawing, (byte*)&colorV1Record, 8);
+                }
+                return;
+            }
+
+            // COLRv0 path: decompose into per-layer monochrome runs and emit one record per layer.
             var colorLayers = glyphRun.TryGetColorLayers();
             if (colorLayers != null)
             {
