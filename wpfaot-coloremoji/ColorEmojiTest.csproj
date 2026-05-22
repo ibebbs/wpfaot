@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- WPF fork location. Default points at the sibling 'wpf' directory; override by passing
+       -p:WpfRepoRoot=... if the fork lives elsewhere. -->
+  <PropertyGroup>
+    <WpfRepoRoot Condition="'$(WpfRepoRoot)'==''">$(MSBuildThisFileDirectory)..\wpf</WpfRepoRoot>
+    <WpfPackagingLibPath>$(WpfRepoRoot)\artifacts\packaging\Release\Microsoft.DotNet.Wpf.GitHub\lib\net10.0</WpfPackagingLibPath>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <Platform>x64</Platform>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>ColorEmojiTest</RootNamespace>
+    <AssemblyName>ColorEmojiTest</AssemblyName>
+
+    <!-- Native AOT (per wpfaot/integration-guide.md §2.2) -->
+    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
+    <_SuppressWpfTrimError>true</_SuppressWpfTrimError>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+  </PropertyGroup>
+
+  <!-- Trimmer roots: app types + reflection targets + WPF infrastructure types
+       referenced by name from BAML / Aero2 theme. -->
+  <ItemGroup>
+    <TrimmerRootDescriptor Include="TrimmerRoots.xml" />
+  </ItemGroup>
+
+  <!-- Feature switches: disable COM subsystems the test app doesn't need so the trimmer
+       can eliminate them (per integration-guide.md §2.4). -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.Windows.Features.SpellCheck"    Value="false" Trim="true" />
+    <RuntimeHostConfigurationOption Include="System.Windows.Features.Printing"      Value="false" Trim="true" />
+    <RuntimeHostConfigurationOption Include="System.Windows.Features.DragDrop"      Value="false" Trim="true" />
+    <RuntimeHostConfigurationOption Include="System.Windows.Features.TextServices"  Value="false" Trim="true" />
+    <RuntimeHostConfigurationOption Include="System.Windows.Features.Accessibility" Value="false" Trim="true" />
+  </ItemGroup>
+
+  <!-- Override framework WPF with the fork's packaging output. -->
+  <ItemGroup>
+    <Reference Include="$(WpfPackagingLibPath)\*.dll" />
+  </ItemGroup>
+
+</Project>

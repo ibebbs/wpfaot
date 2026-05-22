@@ -1,0 +1,85 @@
+<Window x:Class="ColorEmojiTest.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="WPF Color Emoji Test (wpfaot fork)"
+        Height="980" Width="1100"
+        Background="#FAFAFA">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>  <!-- OS row -->
+            <RowDefinition Height="Auto"/>  <!-- COLRv1 hint -->
+            <RowDefinition Height="Auto"/>  <!-- giant emoji row -->
+            <RowDefinition Height="Auto"/>  <!-- label ① -->
+            <RowDefinition Height="Auto"/>  <!-- row ① -->
+            <RowDefinition Height="Auto"/>  <!-- label ② -->
+            <RowDefinition Height="Auto"/>  <!-- row ② -->
+            <RowDefinition Height="Auto"/>  <!-- label ③ -->
+            <RowDefinition Height="Auto"/>  <!-- row ③ -->
+            <RowDefinition Height="Auto"/>  <!-- label ④ -->
+            <RowDefinition Height="Auto"/>  <!-- row ④ -->
+            <RowDefinition Height="Auto"/>  <!-- label ⑤ -->
+            <RowDefinition Height="Auto"/>  <!-- row ⑤ -->
+            <RowDefinition Height="Auto"/>  <!-- assertions -->
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="OsBanner" Grid.Row="0" FontSize="13" Foreground="#444"/>
+        <TextBlock Grid.Row="1" FontSize="11" Foreground="#777" TextWrapping="Wrap" Margin="0,2,0,6"
+                   Text="The giant emoji below are the COLRv0-vs-COLRv1 diagnostic. On Windows 10 / Server 2022 the smiley is flat yellow with a black outline (COLRv0). On Windows 11 22H2+, if the COLRv1 paint-tree path is engaged you'll see smooth gradient shading and shaded eyes/cheeks."/>
+
+        <Border Grid.Row="2" Background="White" BorderBrush="#DDD" BorderThickness="1" Padding="16,8" CornerRadius="4">
+            <TextBlock x:Name="GiantRow" FontSize="120" Foreground="Black" Text="😀 🎉 🌹 🐶 🌈 ❤"/>
+        </Border>
+
+        <TextBlock Grid.Row="3" FontSize="13" Foreground="#555" Margin="0,16,0,0"
+                   Text="① TextBlock — inline mixed text + emoji:"/>
+        <TextBlock Grid.Row="4" Margin="0,4,0,0" FontSize="40" Foreground="Black"
+                   Text="Hello 😀 World 🎉 — colour OK?"/>
+
+        <TextBlock Grid.Row="5" FontSize="13" Foreground="#555" Margin="0,16,0,0"
+                   Text="② Mixed TextBlocks (foreground brush preserved on each):"/>
+        <Grid Grid.Row="6" Margin="0,4,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="RunIndigo" Grid.Column="0" FontSize="32" Foreground="DarkSlateBlue" Text="Indigo text "/>
+            <TextBlock              Grid.Column="1" FontSize="32" Foreground="Black"        Text="🐉 🍎 🌈 🚀 "/>
+            <TextBlock x:Name="RunCrimson" Grid.Column="2" FontSize="32" Foreground="Crimson"      Text="red text"/>
+        </Grid>
+
+        <TextBlock Grid.Row="7" FontSize="13" Foreground="#555" Margin="0,16,0,0"
+                   Text="③ TextBox (editable) — same DrawGlyphRun path:"/>
+        <TextBox Grid.Row="8" Margin="0,4,0,0" FontSize="28"
+                 Text="TextBox: edit me 😀 🎈🎁🎂 still works"
+                 Padding="8,4"/>
+
+        <TextBlock Grid.Row="9" FontSize="13" Foreground="#555" Margin="0,16,0,0"
+                   Text="④ Hearts (palette test) — sampled below by colour:"/>
+        <StackPanel Grid.Row="10" Orientation="Horizontal" Margin="0,4,0,0">
+            <TextBlock x:Name="HeartRed"    FontSize="40" Foreground="Black" Text="❤" Margin="0,0,16,0"/>
+            <TextBlock x:Name="HeartYellow" FontSize="40" Foreground="Black" Text="💛" Margin="0,0,16,0"/>
+            <TextBlock x:Name="HeartGreen"  FontSize="40" Foreground="Black" Text="💚" Margin="0,0,16,0"/>
+            <TextBlock x:Name="HeartBlue"   FontSize="40" Foreground="Black" Text="💙" Margin="0,0,16,0"/>
+            <TextBlock x:Name="HeartPurple" FontSize="40" Foreground="Black" Text="💜" Margin="0,0,16,0"/>
+            <TextBlock x:Name="HeartBlack"  FontSize="40" Foreground="Black" Text="🖤" Margin="0,0,16,0"/>
+            <TextBlock x:Name="HeartWhite"  FontSize="40" Foreground="Black" Text="🤍" Margin="0,0,16,0"/>
+        </StackPanel>
+
+        <TextBlock Grid.Row="11" FontSize="13" Foreground="#555" Margin="0,16,0,0"
+                   Text="⑤ Plain text (no emoji) — unchanged from baseline WPF:"/>
+        <TextBlock Grid.Row="12" Margin="0,4,0,0" FontSize="18" FontFamily="Segoe UI"
+                   Text="The quick brown fox jumps over the lazy dog 0123456789."/>
+
+        <Border Grid.Row="13" Margin="0,16,0,0" Padding="12" Background="#F3F3F3" BorderBrush="#DDD" BorderThickness="1">
+            <StackPanel>
+                <TextBlock x:Name="DiagBanner" FontSize="12" Foreground="#333" Margin="0,0,0,4"/>
+                <TextBlock Text="Automated colour assertions (PASS = sampled centre pixel is within tolerance of expected colour):"
+                           FontSize="12" Foreground="#555"/>
+                <TextBlock x:Name="TestResults" FontFamily="Consolas" FontSize="12" Margin="0,4,0,0"
+                           TextWrapping="NoWrap"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

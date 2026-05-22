@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Trimmer roots for ColorEmojiTest's Native AOT publish.
+
+  Layout mirrors wpfaot/wpfaot/TrimmerRoots.xml (the reference calculator app):
+    1. App XAML root types (resolved by Type.GetType from BAML)
+    2. Reflection targets in the fork (the perf counter helper accessed by name)
+    3. PresentationFramework: targeted preservation for {x:Static} + Aero2 theme BAML
+    4. Bare assembly roots for the core WPF assemblies
+-->
+<linker>
+
+  <!-- 1. App's XAML root types. -->
+  <assembly fullname="ColorEmojiTest">
+    <type fullname="ColorEmojiTest.App" preserve="all" />
+    <type fullname="ColorEmojiTest.MainWindow" preserve="all" />
+  </assembly>
+
+  <!-- 2. ColorEmojiPerf is reached only by reflection from the test app
+       (Assembly.GetType + GetMethod). Without an explicit root the trimmer
+       would strip it. -->
+  <assembly fullname="PresentationCore">
+    <type fullname="MS.Internal.Text.TextInterface.ColorEmojiPerf" preserve="all" />
+  </assembly>
+
+  <!-- 3. PresentationFramework: targeted type preservation copied verbatim from
+       integration-guide.md §3 (the bits required by the Aero2 theme + BAML reader).
+       This is intentional — preserving the whole assembly bloats the binary by
+       ~8 MB of unreachable subsystems. -->
+  <assembly fullname="PresentationFramework">
+    <!-- {x:Static} targets in Aero2 theme BAML -->
+    <type fullname="System.Windows.SystemColors" preserve="all" />
+    <type fullname="System.Windows.SystemParameters" preserve="all" />
+    <type fullname="System.Windows.SystemFonts" preserve="all" />
+    <type fullname="System.Windows.Controls.ToolBar" preserve="all" />
+    <type fullname="System.Windows.Controls.MenuItem" preserve="all" />
+    <type fullname="System.Windows.Controls.Primitives.StatusBar" preserve="all" />
+    <type fullname="System.Windows.Controls.Primitives.ScrollBar" preserve="all" />
+    <type fullname="System.Windows.Controls.Slider" preserve="all" />
+    <type fullname="System.Windows.Controls.GridView" preserve="all" />
+    <type fullname="System.Windows.Controls.DataGrid" preserve="all" />
+    <type fullname="System.Windows.Controls.DataGridColumnHeader" preserve="all" />
+    <type fullname="System.Windows.Controls.DataGridComboBoxColumn" preserve="all" />
+    <type fullname="System.Windows.Controls.CalendarItem" preserve="all" />
+    <type fullname="System.Windows.Data.RelativeSource" preserve="all" />
+
+    <!-- Enum types used via {x:Static} in theme BAML -->
+    <type fullname="System.Windows.Visibility" preserve="all" />
+    <type fullname="System.Windows.Controls.DataGridHeadersVisibility" preserve="all" />
+    <type fullname="System.Windows.Controls.SelectiveScrollingOrientation" preserve="all" />
+
+    <!-- Internal types referenced from theme BAML -->
+    <type fullname="MS.Internal.FrameworkAppContextSwitches" preserve="all" />
+
+    <!-- Converters used in theme BAML -->
+    <type fullname="System.Windows.Controls.BooleanToVisibilityConverter" preserve="all" />
+    <type fullname="System.Windows.Controls.BorderGapMaskConverter" preserve="all" />
+    <type fullname="System.Windows.Controls.MenuScrollingVisibilityConverter" preserve="all" />
+    <type fullname="System.Windows.Navigation.JournalEntryUnifiedViewConverter" preserve="all" />
+    <type fullname="System.Windows.Navigation.JournalEntryListConverter" preserve="all" />
+
+    <!-- BAML internal converters (Setter/Trigger/Template processing) -->
+    <type fullname="System.Windows.Markup.SetterTriggerConditionValueConverter" preserve="all" />
+    <type fullname="System.Windows.Markup.TemplateKeyConverter" preserve="all" />
+    <type fullname="System.Windows.Markup.DependencyPropertyConverter" preserve="all" />
+    <type fullname="System.Windows.Markup.EventSetterHandlerConverter" preserve="all" />
+    <type fullname="System.Windows.Markup.XamlBackgroundReader" preserve="all" />
+    <type fullname="System.Windows.TemplateContentLoader" preserve="all" />
+
+    <!-- BAML "stream types" not in the KnownTypes table -->
+    <type fullname="System.Windows.Controls.Calendar" preserve="all" />
+    <type fullname="System.Windows.Controls.Primitives.CalendarItem" preserve="all" />
+    <type fullname="System.Windows.Controls.Primitives.CalendarDayButton" preserve="all" />
+    <type fullname="System.Windows.Controls.Primitives.CalendarButton" preserve="all" />
+    <type fullname="System.Windows.Controls.Primitives.DataGridCellsPresenter" preserve="all" />
+    <type fullname="System.Windows.Controls.Primitives.DataGridRowHeader" preserve="all" />
+    <type fullname="System.Windows.Controls.DatePicker" preserve="all" />
+    <type fullname="System.Windows.Controls.Primitives.DatePickerTextBox" preserve="all" />
+  </assembly>
+
+  <!-- TypeConverters used by theme BAML triggers (IsEnabled, IsMouseOver, ...) -->
+  <assembly fullname="System.ComponentModel.TypeConverter">
+    <type fullname="System.ComponentModel.BooleanConverter" preserve="all" />
+  </assembly>
+
+  <!-- 4. Bare assembly roots. PresentationCore appears here too (in addition to
+       the ColorEmojiPerf-specific entry above) so the whole assembly's metadata
+       is kept — visual tree, rendering pipeline, and DirectWrite interop are all
+       statically reachable through here. -->
+  <assembly fullname="PresentationCore" />
+  <assembly fullname="WindowsBase" />
+  <assembly fullname="DirectWriteForwarder" />
+  <assembly fullname="System.Xaml" />
+
+  <!-- Aero2 theme: loaded by Assembly.Load at runtime. -->
+  <assembly fullname="PresentationFramework.Aero2" />
+
+</linker>
